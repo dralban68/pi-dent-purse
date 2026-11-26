@@ -97,7 +97,7 @@ test("JSONC comments and trailing commas are accepted", () => {
   const loaded = parse(`{
     // one provider, free
     "providers": {
-      "llm-dralban68": { "free": true }, /* trailing comma below */
+      "llm-example": { "free": true }, /* trailing comma below */
       "deepseek": { "lowBalance": 5 },
       "zai": { "prices": { "glm-5.3-highspeed": { "input": 1.4, "output": 4.4 } } },
       "google": { "project": "my-project" },
@@ -106,7 +106,7 @@ test("JSONC comments and trailing commas are accepted", () => {
   }`);
   assert.deepEqual(loaded.diagnostics, []);
   assert.deepEqual(loaded.providers, {
-    "llm-dralban68": { free: true },
+    "llm-example": { free: true },
     deepseek: { lowBalance: 5 },
     zai: { prices: { "glm-5.3-highspeed": { input: 1.4, output: 4.4 } } },
     google: { project: "my-project" },
@@ -219,7 +219,7 @@ test("provider ids must match the provider-id pattern", () => {
     assert.deepEqual(loaded.providers, {}, id);
   }
 
-  for (const id of ["A", "llm-dralban68", "a.b_c~d-1", "a".repeat(128)]) {
+  for (const id of ["A", "llm-example", "a.b_c~d-1", "a".repeat(128)]) {
     const loaded = parse(`{ "providers": { ${JSON.stringify(id)}: { "free": true } } }`);
     assert.deepEqual(loaded.diagnostics, [], id);
     assert.deepEqual(loaded.providers[id], { free: true }, id);
@@ -233,9 +233,9 @@ test("an unknown provider key produces one diagnostic and is ignored", () => {
 });
 
 test("free declares a free provider", () => {
-  const loaded = parse('{ "providers": { "llm-dralban68": { "free": true } } }');
+  const loaded = parse('{ "providers": { "llm-example": { "free": true } } }');
   assert.deepEqual(loaded.diagnostics, []);
-  assert.deepEqual(loaded.providers["llm-dralban68"], { free: true });
+  assert.deepEqual(loaded.providers["llm-example"], { free: true });
 });
 
 test("free false is kept and a non-boolean free is ignored", () => {

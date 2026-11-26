@@ -54,7 +54,7 @@ reports it.
 ```jsonc
 {
   "providers": {
-    "llm-dralban68": { "free": true },
+    "llm-example": { "free": true },
     "deepseek": { "lowBalance": 5 },
     "zai": { "prices": { "glm-5.3-highspeed": { "input": 1.4, "output": 4.4 } } },
     "google": { "project": "my-project" },

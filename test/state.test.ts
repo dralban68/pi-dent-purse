@@ -773,7 +773,7 @@ test("deriveProviderEntry: provider and model identifiers are not cleaned or alt
   const longModelId = `model-${"x".repeat(100)}`;
   const entry = deriveProviderEntry(
     entryInput({
-      provider: "llm-dralban68",
+      provider: "llm-example",
       models: [{ id: longModelId, price: price() }],
       now: 1_001_000,
       capture: captureAt(1_000_000, {
@@ -783,7 +783,7 @@ test("deriveProviderEntry: provider and model identifiers are not cleaned or alt
       }),
     }),
   );
-  assert.equal(entry.provider, "llm-dralban68");
+  assert.equal(entry.provider, "llm-example");
   assert.deepEqual(Object.keys(entry.models), [longModelId]);
   assert.ok(entry.limits.state === "known");
   assert.equal(entry.limits.value[0]?.id, longModelId);

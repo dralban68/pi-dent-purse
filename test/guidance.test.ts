@@ -9,7 +9,7 @@ import { guidedModels, parseModelGuidance, type BranchEntry } from "../lib/guida
 
 const GUIDANCE = [
   "Model guidance:",
-  "- deepseek/deepseek-flash: Use for implementation next to llm-dralban68. [$0.3/$1.2, ×0.5]",
+  "- deepseek/deepseek-flash: Use for implementation next to llm-example. [$0.3/$1.2, ×0.5]",
   "- tl/claude-opus-5-5: Review work done by agents with other models. [$4/$20]",
   "",
   "Choose by stated use first; among models suited to a task, prefer the cheaper one.",

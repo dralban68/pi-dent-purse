@@ -28,4 +28,6 @@ pnpm fmt:check
 - pi-dent-purse owns its identifiers: package `pi-dent-purse`, `purse.conf`, `~/.pi/purse/`, `PURSE_*`, `purse:*` event channels. It reads no pi-dent configuration and depends on no other extension.
 - Credentials, account identifiers, raw vendor responses, and URLs carrying keys never go into comments, fixtures, commit messages, answers, UI, or diagnostics. Fixtures are redacted by hand.
 - Tests never touch the network or run `gcloud`; adapters receive external dependencies as inputs.
+- Commit no absolute home path or user name: write `<absolute path of …>`. Only `package.json`'s
+  publishing fields name the owner's account; `test/repo/no-personal-paths.test.ts` enforces it.
 - Published to npm, so package.json is not private: the one accepted dev audit finding.
