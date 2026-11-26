@@ -9,7 +9,7 @@ entry shape by [billing-state.md](billing-state.md).
 - The live context is the context of the latest `session_start` event or `/purse` command
   handler; `session_shutdown` clears it. Without a live context no refresh starts.
 - Each `session_start`, once the live context is set and the configuration is read, emits one
-  `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) naming every known
+  `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) naming every known <!-- terms-ignore P002: query-protocol.md is a file name -->
   provider, possibly none.
 - From the live context pi-dent-purse reads, at each use: the inventory, which is
   `modelRegistry.getAll()` mapped to inventory models
@@ -50,7 +50,7 @@ A cache entry exists per provider served by an adapter and holds:
   `now < capturedAt + freshness period`, and no header observation for the provider was
   recorded after last start.
 - The serving age is `max(3600 seconds, freshness period)`.
-- Provider entries are derived from the cache entry, configuration, and inventory at reply or
+- Provider entries are derived from the cache entry, configuration, and inventory at billing reply or
   render time ([billing-state.md, status](billing-state.md#status)); `models` and prices MUST NOT be
   cached, nor are severities other than adapter-spec overrides.
 
@@ -66,7 +66,7 @@ A refresh is requested in a mode:
 | `auto`    | Requests one when the entry is not fresh. |
 | `refresh` | Requests one regardless of freshness.     |
 
-- Triggers: a query in `auto` or `refresh` mode, the
+- Triggers: a billing query in `auto` or `refresh` mode, the
   `/purse` command, and the status line ([user-interface.md](user-interface.md)). pi-dent-purse MUST
   NOT refresh, issue a request, or run a command from the extension factory, from
   `session_shutdown` handlers, or on a timer, nor from `session_start` handlers except the
@@ -110,7 +110,7 @@ A refresh is requested in a mode:
 
 - Every success clears the recorded failure; a success without capture reason also clears the
   failure count and backoff end.
-- Every completed refresh emits `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) for its provider.
+- Every completed refresh emits `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) for its provider. <!-- terms-ignore P002: query-protocol.md is a file name -->
 
 ## 4. Specification gaps {#gaps}
 

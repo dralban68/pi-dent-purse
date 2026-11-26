@@ -16,11 +16,11 @@ object produces one diagnostic and an empty configuration.
 
 ## 2. Keys {#keys}
 
-| Root key     | Type                           | Default                         | Contract                                                                                                                                              |
-| ------------ | ------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `providers`  | Record\<provider id, Provider> | `{}`                            | Per-provider settings. A key not matching the provider-id pattern of [query-protocol.md, request](query-protocol.md#request), is a violation.         |
-| `severity`   | `{ low?, critical? }`          | `{ "low": 75, "critical": 90 }` | Percent thresholds ([billing-state.md, severity](billing-state.md#severity)). Each field is a number; after defaulting, 0 < `low` < `critical` ≤ 100. |
-| `statusLine` | boolean                        | `true`                          | Enables the status line ([user-interface.md](user-interface.md)).                                                                                     |
+| Root key     | Type                           | Default                         | Contract                                                                                                                                                                                                   |
+| ------------ | ------------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `providers`  | Record\<provider id, Provider> | `{}`                            | Per-provider settings. A key not matching the provider-id pattern of [query-protocol.md, request](query-protocol.md#request), is a violation. <!-- terms-ignore P002: query-protocol.md is a file name --> |
+| `severity`   | `{ low?, critical? }`          | `{ "low": 75, "critical": 90 }` | Percent thresholds ([billing-state.md, severity](billing-state.md#severity)). Each field is a number; after defaulting, 0 < `low` < `critical` ≤ 100.                                                      |
+| `statusLine` | boolean                        | `true`                          | Enables the status line ([user-interface.md](user-interface.md)).                                                                                                                                          |
 
 | Provider key | Type                                          | Contract                                                                                                                                                                           |
 | ------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

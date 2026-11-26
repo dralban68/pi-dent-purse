@@ -43,8 +43,8 @@ Host APIs the specs rely on, checked against 1.5.2:
 | `lib/adapters/<provider>.ts` | One adapter each, exported as a named `Adapter` const named after its provider id   |
 | `lib/adapters/headers.ts`    | Header helpers shared by the adapters that observe inference-response headers       |
 | `lib/adapters/index.ts`      | `ADAPTERS`, the adapters by provider id                                             |
-| `lib/ui.ts`                  | Billing report message, command and status line                                     |
-| `lib/guidance.ts`            | Guided models parsed from the session branch's model guidance                       |
+| `lib/ui.ts`                  | Purse report message, command and status line                                       |
+| `lib/guidance.ts`            | Guided models parsed from the session branch's guidance message                     |
 | `test/<module>.test.ts`      | `node --test` suites                                                                |
 | `test/fixtures/<provider>/`  | Redacted recorded responses and command outputs                                     |
 
@@ -88,5 +88,5 @@ Header observations: on `after_provider_response`, when `ctx.model?.provider ===
 `observeAmdHeaders(event.headers, Date.now())` from `lib/adapters/amd.ts`. Record a defined
 result with `refresher.recordObservation(<provider>, observation)`; each adapter reads it through
 `deps.observations.latest()` and narrows it to its own shape. A `purse:observe:v1` payload
-([query-protocol.md, forwarded response](../specs/query-protocol.md#forwarded-response)) takes the same path with its `provider` and `headers`; it
+([query-protocol.md, forwarded response](../specs/query-protocol.md#forwarded-response)) takes the same path with its `provider` and `headers`; it <!-- terms-ignore P002: query-protocol.md is a file name -->
 covers sessions that load no extensions, such as pi-dent's Agent children.

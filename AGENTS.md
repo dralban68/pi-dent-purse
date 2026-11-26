@@ -26,6 +26,6 @@ pnpm fmt:check
 ## Rules
 
 - pi-dent-purse owns its identifiers: package `pi-dent-purse`, `purse.conf`, `~/.pi/purse/`, `PURSE_*`, `purse:*` event channels. It reads no pi-dent configuration and depends on no other extension.
-- Credentials, account identifiers, raw vendor responses, and URLs carrying keys never go into comments, fixtures, commit messages, replies, UI, or diagnostics. Fixtures are redacted by hand.
+- Credentials, account identifiers, raw vendor responses, and URLs carrying keys never go into comments, fixtures, commit messages, answers, UI, or diagnostics. Fixtures are redacted by hand.
 - Tests never touch the network or run `gcloud`; adapters receive external dependencies as inputs.
 - Published to npm, so package.json is not private: the one accepted dev audit finding.

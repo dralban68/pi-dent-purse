@@ -120,8 +120,8 @@ The same shape serves price derivation ([prices.md, derivation](prices.md#deriva
 - An adapter's own credential checks run inside `run`, after these.
 - An adapter MUST NOT forward credential headers resolved by the host; it sends only the
   headers its spec lists.
-- A credential MUST NOT appear anywhere except the request header, or URL query parameter, its
-  adapter spec names; in particular not in a reply, a provider entry, a diagnostic, a
+- A credential MUST NOT appear anywhere except the request header, or URL query parameter, its <!-- terms-ignore P002: an HTTP URL query, not a billing query -->
+  adapter spec names; in particular not in a billing reply, a provider entry, a diagnostic, a
   notification, the user interface, a reason code, a thrown error message, or a log. pi-dent-purse MUST
   NOT write logs.
 

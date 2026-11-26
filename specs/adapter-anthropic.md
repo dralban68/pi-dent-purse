@@ -76,7 +76,7 @@ element yields a window:
 ## 4. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
-([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current
+([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current <!-- terms-ignore P002: query-protocol.md is a file name -->
 model has provider `anthropic` and the event headers contain
 `anthropic-ratelimit-unified-5h-utilization` or `anthropic-ratelimit-unified-7d-utilization`
 (header names compare case-insensitively), it records a header observation for provider

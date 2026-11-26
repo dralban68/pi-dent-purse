@@ -7,7 +7,7 @@ bundles it; a standalone pi can install it on its own.
 ## Why
 
 An agent spread over many LLM providers runs out of balances and into rate windows mid-task.
-Purse keeps the answer in one place instead of leaving every tool to query provider APIs itself:
+Purse keeps the answer in one place instead of leaving every tool to call provider APIs itself:
 
 - One adapter per provider, fixed by its spec: it contacts only its allowlisted https origins
   and caps every response body, so a bug cannot send credentials anywhere else.

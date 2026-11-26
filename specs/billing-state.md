@@ -2,7 +2,7 @@
 
 This document specifies the billing state: the normalized, per-provider record pi-dent-purse derives
 from adapters, prices, and configuration, and serves through the
-[query protocol](query-protocol.md) and the [user interface](user-interface.md). How captures
+[billing query protocol](query-protocol.md) and the [user interface](user-interface.md). How captures
 are made and cached is owned by [refresh.md](refresh.md); prices by [prices.md](prices.md).
 
 ## 1. Provider entry {#provider-entry}

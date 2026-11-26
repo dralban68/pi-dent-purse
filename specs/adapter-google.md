@@ -69,7 +69,7 @@ quota id (or is absent), `day` when the quota id contains `PerDay`, `minute` whe
 ## 5. Active limits {#active-limits}
 
 Metric types: paged `GET https://monitoring.googleapis.com/v3/projects/<cloud project>/metricDescriptors`
-with query parameters `filter`
+with query parameters `filter` <!-- terms-ignore P002: an HTTP URL query, not a billing query -->
 `metric.type = starts_with("generativelanguage.googleapis.com/quota/")` and `pageSize` `500`,
 skipped while the store holds its result under key
 `google-metric-types:<hex SHA-256 digest of the cloud project>`. The result is the `type`
@@ -77,7 +77,7 @@ strings of `metricDescriptors[]`, stored for 86400 seconds; a failure stores not
 
 A limit type is a metric type ending in `/limit`; its family is the segment between `quota/`
 and `/limit`. For each limit type, concurrently, paged
-`GET https://monitoring.googleapis.com/v3/projects/<cloud project>/timeSeries` with query
+`GET https://monitoring.googleapis.com/v3/projects/<cloud project>/timeSeries` with query <!-- terms-ignore P002: an HTTP URL query, not a billing query -->
 parameters:
 
 | Parameter                      | Value                          |
@@ -188,7 +188,7 @@ A failure in this section is not a whole failure.
 - [FIPS 180-4] Secure Hash Standard, NIST FIPS PUB 180-4, 2015, clause 6.2 (SHA-256): the
   store key of [cloud project](#cloud-project).
 - [RFC 3986] Uniform Resource Identifier (URI): Generic Syntax, T. Berners-Lee et al., 2005,
-  clause 2.1 (percent-encoding): the `keyString` query value of [cloud project](#cloud-project).
+  clause 2.1 (percent-encoding): the `keyString` query value of [cloud project](#cloud-project). <!-- terms-ignore P002: an HTTP URL query, not a billing query -->
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, clause
   5.6: the `interval.*` values of [active limits](#active-limits), [daily usage](#daily-usage), [estimated spend](#estimated-spend), in UTC with `Z`.
 - [IANA TZ] IANA Time Zone Database, any release supported by the host runtime's ECMAScript
@@ -201,7 +201,7 @@ A failure in this section is not a whole failure.
 - `live check`: daily usage ([daily usage](#daily-usage)); the observed project had no `day` window.
 - `live check`: whether token-per-day quotas reset at midnight `America/Los_Angeles`, as
   requests-per-day quotas are documented to.
-- `decision`: whether sending the API key in the lookup's URL query, the endpoint's only form,
+- `decision`: whether sending the API key in the lookup's URL query, the endpoint's only form, <!-- terms-ignore P002: an HTTP URL query, not a billing query -->
   is acceptable when `project` is not configured.
 - `live check`: whether input token counts include cached tokens and output token counts
   include thinking tokens; whether the spend cap's month starts at midnight

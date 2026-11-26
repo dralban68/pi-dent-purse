@@ -139,17 +139,49 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+  - id: billing-query
+    label: billing query
+    meaning: "One request on purse:query:v1 and its billing reply"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: merge
+        from: query
+  - id: billing-reply
+    label: billing reply
+    meaning: "The object an offer's promise settles to"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: merge
+        from: reply
   - id: billing-report
     label: billing report
     meaning: "The rendering of provider entries for the user, specified in user-interface.md"
     owner: specs/user-interface.md
     group: Protocol and interface
     key: shared
-    status: active
+    status: deprecated
+    replacedBy:
+      - purse-report
+    reason: merged
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: merge
+        into: purse-report
   - id: billing-state
     label: billing state
     meaning: "The normalized record of one provider's plan, balance, limits, and prices, specified in billing-state.md"
@@ -177,8 +209,8 @@ terms:
         meaning: The maximum response body size one adapter accepts
   - id: boot-window
     label: boot window
-    meaning: The period from a process start or host reload to the next
-    owner: specs/refresh.md
+    meaning: The period during which one boot snapshot is shared
+    owner: "../pi-dent-agent/specs/config-file.md"
     group: Host
     key: shared
     status: active
@@ -186,6 +218,13 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/refresh.md
+        to: "../pi-dent-agent/specs/config-file.md"
+      - date: 2026-11-26
+        op: update
+        meaning: The period from a process start or host reload to the next
   - id: budget-window
     label: budget window
     meaning: "AMD's currency limit window, read from its budget headers"
@@ -840,10 +879,23 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+  - id: guidance-message
+    label: guidance message
+    meaning: "The custom message presenting billing annotations and the session's rules to the main session"
+    owner: "../pi-dent-agent/specs/model-guidance.md"
+    group: Host
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: merge
+        from: model-guidance
   - id: guided-model
     label: guided model
-    meaning: A provider id and a model id that a model guidance names
-    owner: specs/user-interface.md
+    meaning: A model entry of model guidance whose key matches at least one model of a model list
+    owner: "../pi-dent-agent/specs/model-guidance.md"
     group: Host
     key: shared
     status: active
@@ -855,6 +907,13 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-26
         op: update
+      - date: 2026-11-26
+        op: reown
+        from: specs/user-interface.md
+        to: "../pi-dent-agent/specs/model-guidance.md"
+      - date: 2026-11-26
+        op: update
+        meaning: A provider id and a model id that a model guidance names
   - id: guided-view
     label: guided view
     meaning: "The billing report narrowed to guided models, per user-interface.md"
@@ -1206,11 +1265,17 @@ terms:
     owner: specs/user-interface.md
     group: Host
     key: shared
-    status: active
+    status: deprecated
+    replacedBy:
+      - guidance-message
+    reason: merged
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: merge
+        into: guidance-message
   - id: model-registry
     label: model registry
     meaning: "The host's model and authentication registry reached through a context (ctx.modelRegistry)"
@@ -1471,6 +1536,19 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+  - id: purse-report
+    label: purse report
+    meaning: "The rendering of provider entries for the user, specified in user-interface.md"
+    owner: specs/user-interface.md
+    group: Protocol and interface
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: merge
+        from: billing-report
   - id: purse-root-key
     label: root key
     meaning: "A top-level key of the configuration file: providers, severity, or statusLine"
@@ -1491,11 +1569,17 @@ terms:
     owner: specs/query-protocol.md
     group: Protocol and interface
     key: shared
-    status: active
+    status: deprecated
+    replacedBy:
+      - billing-query
+    reason: merged
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: merge
+        into: billing-query
   - id: quota-id
     label: quota id
     meaning: "A Google quota's limit name, which matches its quota metadata"
@@ -1671,11 +1755,17 @@ terms:
     owner: specs/query-protocol.md
     group: Protocol and interface
     key: shared
-    status: active
+    status: deprecated
+    replacedBy:
+      - billing-reply
+    reason: merged
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: merge
+        into: billing-reply
   - id: requester
     label: requester
     meaning: The caller that requested a refresh and receives the provider entry
@@ -2062,8 +2152,8 @@ terms:
         from: specs/thesaurus.md
   - id: turn
     label: turn
-    meaning: "One user prompt and the agent's response to it"
-    owner: specs/user-interface.md
+    meaning: "A user message that arrives while no turn is in progress, the user messages that arrive during it, and the agent run that follows"
+    owner: "../pi-dent-agent/specs/session-store.md"
     group: Host
     key: shared
     status: active
@@ -2071,6 +2161,13 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/user-interface.md
+        to: "../pi-dent-agent/specs/session-store.md"
+      - date: 2026-11-26
+        op: update
+        meaning: "One user prompt and the agent's response to it"
   - id: usage-request
     label: usage request
     meaning: "An adapter's request to the vendor's usage endpoint"

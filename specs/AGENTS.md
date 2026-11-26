@@ -18,7 +18,7 @@ Write and review specs per the `dev:writing-specs` skill, which defines the requ
 | `billing-state.md`        | Billing state shape          |
 | `config-file.md`          | Configuration file           |
 | `prices.md`               | Model prices                 |
-| `query-protocol.md`       | Extension query protocol     |
+| `query-protocol.md`       | Billing query protocol       |
 | `refresh.md`              | Refresh and cache behavior   |
 | `user-interface.md`       | User interface               |
 

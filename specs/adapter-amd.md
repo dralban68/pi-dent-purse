@@ -20,7 +20,7 @@ no credential check of its own.
 ## 2. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
-([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current
+([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current <!-- terms-ignore P002: query-protocol.md is a file name -->
 model has provider `amd` and the event headers contain `x-ratelimit-limit-user-budget-usd` or
 `x-ratelimit-limit-user-rpm` (header names compare case-insensitively), it records a header
 observation for provider `amd`, replacing the previous one, without issuing a request or
