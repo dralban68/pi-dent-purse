@@ -979,8 +979,8 @@ terms:
         op: update
   - id: host
     label: host
-    meaning: The pi process and extension API purse runs in
-    owner: specs/adapter-contract.md
+    meaning: The pi process and extension API an extension runs in
+    owner: "../pi-dent-agent/specs/config-file.md"
     group: Host
     key: shared
     status: active
@@ -988,6 +988,13 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/adapter-contract.md
+        to: "../pi-dent-agent/specs/config-file.md"
+      - date: 2026-11-26
+        op: update
+        meaning: The pi process and extension API purse runs in
   - id: host-allowlist
     label: host allowlist
     meaning: The https origins one adapter contacts
