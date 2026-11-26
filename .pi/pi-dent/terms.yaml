@@ -1065,7 +1065,7 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-26
         op: update
-        meaning: One inventory entry in the shape of adapter-contract.md Section 2.1
+        meaning: One inventory entry in the shape of specs/adapter-contract.md#inventory-model
   - id: issue-order
     label: issue order
     meaning: The order in which an adapter issued its requests and commands
@@ -1441,7 +1441,7 @@ terms:
         op: update
   - id: provider
     label: provider
-    meaning: "A pi provider id, such as anthropic or llm-dralban68; the unit billing state is kept per"
+    meaning: "A pi provider id, such as anthropic or llm-example; the unit billing state is kept per"
     owner: specs/billing-state.md
     group: Host
     key: shared
