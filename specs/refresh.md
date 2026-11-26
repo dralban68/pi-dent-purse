@@ -88,7 +88,7 @@ A refresh is requested in a mode:
   [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) (a check failing, or credential
   resolution throwing, is the refresh's failure with that reason, or `internal`), then calls
   `run` with the dependencies of [adapter-contract.md, boundary](adapter-contract.md#boundary).
-- Deadline: a refresh MUST settle within 15 seconds of its start, credential resolution
+- Refresh deadline: a refresh MUST settle within 15 seconds of its start, credential resolution
   included; on expiry the adapter's signal aborts and the refresh fails with `deadline`. A
   result arriving later is ignored.
 - Outcome: a refresh fails when the adapter returns a whole failure, with its reason and

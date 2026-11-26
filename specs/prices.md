@@ -6,14 +6,14 @@ configuration only; deriving them MUST NOT issue a request or run a command.
 
 ## 1. Price {#price}
 
-| Field      | Type                                                              | Contract                                                   |
-| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| `rates`    | `{ input, output, cacheRead, cacheWrite }`, each number \| `null` | Base rates in USD per million tokens; `null` is unknown.   |
-| `tiers`    | `{ inputTokensAbove, input, output, cacheRead, cacheWrite }[]`    | Rates applying above an input-token count; `[]` when none. |
-| `source`   | `inventory` \| `config` \| `free` \| `unknown`                    | [derivation](#derivation).                                 |
-| `schedule` | Schedule \| `null`                                                | [schedule](#schedule).                                     |
+| Field      | Type                                                              | Contract                                                          |
+| ---------- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `rates`    | `{ input, output, cacheRead, cacheWrite }`, each number \| `null` | Base rates in USD per million tokens; `null` is unknown.          |
+| `tiers`    | `{ inputTokensAbove, input, output, cacheRead, cacheWrite }[]`    | Tiers: rates applying above an input-token count; `[]` when none. |
+| `source`   | `inventory` \| `config` \| `free` \| `unknown`                    | [derivation](#derivation).                                        |
+| `schedule` | Schedule \| `null`                                                | [schedule](#schedule).                                            |
 
-Rates MUST NOT be pre-multiplied by a schedule.
+Rates MUST NOT be pre-multiplied by a price schedule.
 
 ## 2. Derivation {#derivation}
 
@@ -30,7 +30,7 @@ For each inventory model of the provider, in order:
    otherwise the built-in schedule of the provider's adapter when its spec gives one and the
    provider's `adapter` configuration is not `false`; otherwise `null`.
 
-## 3. Schedule {#schedule}
+## 3. Price schedule {#schedule}
 
 | Field        | Type                   | Contract                                                                                                                                                         |
 | ------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

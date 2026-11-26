@@ -143,7 +143,7 @@ percentages ([config-file.md](config-file.md)).
 | `endpoint-mismatch`      | A base URL the host uses for the provider is not on the adapter's provider origin. |
 | `network`                | A request failed before a response arrived.                                        |
 | `timeout`                | A request or command exceeded its own deadline.                                    |
-| `deadline`               | The refresh exceeded its overall deadline.                                         |
+| `deadline`               | The refresh exceeded its refresh deadline.                                         |
 | `redirect`               | A response was a redirect.                                                         |
 | `response-too-large`     | A response body or command output exceeded its cap.                                |
 | `http-401`               | A response had status 401.                                                         |

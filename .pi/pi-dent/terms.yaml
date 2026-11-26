@@ -1,7 +1,7 @@
 terms:
   - id: access-token
     label: access token
-    meaning: The short-lived Google OAuth token printed by gcloud
+    meaning: "A short-lived OAuth token an adapter sends as a bearer credential: Google's from gcloud, or Antigravity's from its credential"
     owner: specs/adapter-google.md
     group: Collection
     key: shared
@@ -10,6 +10,9 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: The short-lived Google OAuth token printed by gcloud
   - id: adapter
     label: adapter
     meaning: "The purse component collecting one provider's billing state from its vendor, per adapter-contract.md"
@@ -17,10 +20,46 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - adapter-spec
+      - refresh-layer
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: adapter-result
+    label: adapter result
+    meaning: "What an adapter's run resolves to: a whole failure, or facets with an optional first failure, capture time, and capture reason"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - outcome
+      - whole-failure
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: adapter-spec
+    label: adapter spec
+    meaning: "The adapter-<provider>.md spec that fixes one adapter's constants and mapping"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - adapter
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: adapter-spec-override
     label: adapter-spec override
     meaning: A severity an adapter captures on a limit window or balance item
@@ -28,21 +67,46 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - rate-override
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: backoff
     label: backoff
-    meaning: The period after a failed refresh during which no refresh starts
+    meaning: "The period after a failed refresh, or a success with a capture reason, during which no refresh of the provider starts"
     owner: specs/refresh.md
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - backoff-end
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: The period after a failed refresh during which no refresh starts
+      - date: 2026-11-26
+        op: update
+  - id: backoff-end
+    label: backoff end
+    meaning: The time before which no refresh of a provider starts
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - backoff
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: balance
     label: balance
     meaning: "Money held on the account, one item per currency"
@@ -50,10 +114,31 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - balance-item
+      - credits
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: balance-item
+    label: balance item
+    meaning: "One balance of an account in one currency, with its amount, currency, and severity"
+    owner: specs/billing-state.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - balance
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: billing-report
     label: billing report
     meaning: "The rendering of provider entries for the user, specified in user-interface.md"
@@ -78,7 +163,7 @@ terms:
         from: specs/thesaurus.md
   - id: body-cap
     label: body cap
-    meaning: The maximum response body size one adapter accepts
+    meaning: "The maximum size of one 2xx response body an adapter accepts, per endpoint where its spec says so"
     owner: specs/adapter-contract.md
     group: Collection
     key: shared
@@ -87,6 +172,9 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: The maximum response body size one adapter accepts
   - id: boot-window
     label: boot window
     meaning: The period from a process start or host reload to the next
@@ -98,6 +186,34 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: budget-window
+    label: budget window
+    meaning: "AMD's currency limit window, read from its budget headers"
+    owner: specs/adapter-amd.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - rpm-window
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: built-in-schedule
+    label: built-in schedule
+    meaning: "The price schedule an adapter spec gives its provider, applied unless the configuration overrides or disables it"
+    owner: specs/prices.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - price-schedule
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: bypassing-refresh
     label: bypassing refresh
     meaning: "A refresh the user requested with /purse refresh, ignoring suppression"
@@ -109,6 +225,23 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: cache
+    label: cache
+    meaning: "The set of cache entries, kept for one boot window"
+    owner: specs/refresh.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - cache-entry
+      - store
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
   - id: cache-entry
     label: cache entry
     meaning: "purse's stored capture, failure, and refresh state for one provider"
@@ -116,10 +249,14 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - cache
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: capture
     label: capture
     meaning: "The facet values one successful refresh produced, its time, and its optional reason"
@@ -127,10 +264,28 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - served-capture
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+  - id: capture-age
+    label: capture age
+    meaning: The age of the served capture a billing report shows
+    owner: specs/user-interface.md
+    group: Host
+    key: local
+    status: active
+    distinguish:
+      - serving-age
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: capture-reason
     label: capture reason
     meaning: The reason code a successful refresh records when its data came from a fallback
@@ -138,10 +293,14 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - first-failure
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: change-notification
     label: change notification
     meaning: "One purse:changed:v1 event"
@@ -149,12 +308,49 @@ terms:
     group: Protocol and interface
     key: shared
     status: active
+    distinguish:
+      - channel
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: channel
+    label: channel
+    meaning: "A versioned event bus channel of the protocol: purse:query:v1, purse:changed:v1, or purse:observe:v1"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: shared
+    status: active
+    distinguish:
+      - change-notification
+      - event-bus
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: cleaning
+    label: cleaning
+    meaning: "The content restriction on a vendor string: control characters removed, trimmed, and cut to 64 code points, an empty result being absent"
+    owner: specs/billing-state.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - vendor-string
+    forms:
+      - cleaned
+    history:
+      - date: 2026-11-26
+        op: add
       - date: 2026-11-26
         op: update
   - id: cloud-project
@@ -179,6 +375,34 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: completion-time
+    label: completion time
+    meaning: The time a refresh settled
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - last-start
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: configuration-file
+    label: configuration file
+    meaning: "The JSONC file ~/.pi/purse/purse.conf, or the path in PURSE_CONF, read once per boot window"
+    owner: specs/config-file.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - empty-configuration
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: consumer
     label: consumer
     meaning: An extension emitting queries
@@ -186,23 +410,62 @@ terms:
     group: Protocol and interface
     key: local
     status: active
+    distinguish:
+      - requester
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+      - date: 2026-11-26
+        op: update
+  - id: consumer-local-outcome
+    label: consumer-local outcome
+    meaning: "An outcome only a consumer determines and the service never sends: no-service or timeout"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: local
+    status: active
+    distinguish:
+      - outcome
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: credential
     label: credential
-    meaning: "A secret authorizing vendor or cloud requests: an API key, an OAuth token, or a Google access token"
+    meaning: "A secret authorizing vendor or cloud requests: an API key, an OAuth token, a Google access token, or a JSON object holding one"
     owner: specs/adapter-contract.md
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - credential-check
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: "A secret authorizing vendor or cloud requests: an API key, an OAuth token, or a Google access token"
+      - date: 2026-11-26
+        op: update
+  - id: credential-check
+    label: credential check
+    meaning: "A check the provider's credentials must pass before an adapter does its work"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - credential
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: credential-variable
     label: credential variable
     meaning: "The environment variable a tool provider's adapter takes its credential from"
@@ -213,6 +476,34 @@ terms:
     history:
       - date: 2026-11-14
         op: add
+  - id: credits
+    label: credits
+    meaning: "Vendor plan credits held on an account, reported as limit windows, not as a currency"
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: shared
+    status: active
+    distinguish:
+      - balance
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: credits-request
+    label: credits request
+    meaning: "Exa's request for the team's credit balance"
+    owner: specs/adapter-exa.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - key-list-request
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: current-model
     label: current model
     meaning: The model the session uses for its next turn
@@ -237,6 +528,20 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: daily-usage
+    label: daily usage
+    meaning: "A Google day window's usage since the latest midnight in America/Los_Angeles"
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - estimated-spend
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: derivation-time
     label: derivation time
     meaning: "The instant at which purse derives an entry or a price from a capture, configuration, and inventory"
@@ -244,6 +549,8 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - render-time
     history:
       - date: 2026-11-14
         op: import
@@ -252,17 +559,88 @@ terms:
         op: reown
         from: specs/refresh.md
         to: specs/billing-state.md
+      - date: 2026-11-26
+        op: update
   - id: diagnostic
     label: diagnostic
-    meaning: One warning reported to the user about the configuration file or environment
-    owner: specs/config-file.md
+    meaning: "One message reported to the user about a configuration, discovery, or catalog problem, or about a failure at run time that has no tool result to carry it"
+    owner: "../pi-dent-agent/specs/config-file.md"
     group: Host
     key: shared
     status: active
+    distinguish:
+      - violating-value
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/config-file.md
+        to: "../pi-dent-agent/specs/config-file.md"
+      - date: 2026-11-26
+        op: update
+        meaning: One warning reported to the user about the configuration file or environment
+      - date: 2026-11-26
+        op: update
+  - id: duration-token
+    label: duration token
+    meaning: "The 5h or 7d token of a bucket's display name that fixes its window length"
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+  - id: effective-rate
+    label: effective rate
+    meaning: "A rate multiplied by the schedule's multiplier while the schedule is active"
+    owner: specs/prices.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - rate
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: emitter
+    label: emitter
+    meaning: "An extension that emits a forwarded response on purse:observe:v1"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: local
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+  - id: empty-configuration
+    label: empty configuration
+    meaning: "The configuration a missing, empty, unreadable, or unparsable configuration file gives"
+    owner: specs/config-file.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - configuration-file
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: envelope
+    label: envelope
+    meaning: "A vendor's success and failure wrapper inside a well-formed response body"
+    owner: specs/adapter-zai.md
+    group: Adapters
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
   - id: estimated-spend
     label: estimated spend
     meaning: "The Google month-to-date cost purse computes from token counts and rates, reported as a limit window"
@@ -270,11 +648,31 @@ terms:
     group: Billing state
     key: local
     status: active
+    distinguish:
+      - daily-usage
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: event-bus
+    label: event bus
+    meaning: "The host's inter-extension event bus, pi.events"
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: shared
+    status: active
+    reject:
+      - host bus
+    distinguish:
+      - channel
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
         op: update
   - id: exposed-facet
     label: exposed facet
@@ -309,6 +707,66 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: failure-count
+    label: failure count
+    meaning: The number of consecutive refreshes that failed or succeeded with a capture reason
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - recorded-failure
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: family
+    label: family
+    meaning: The model family segment of a Google limit type
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - family-token
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: family-token
+    label: family token
+    meaning: "A trimmed part of a quota pool's lowercased name, split on and"
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - family
+      - group-tag
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: first-failure
+    label: first failure
+    meaning: "The reason of the first failed request or command in issue order, in a result that is not a whole failure"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - whole-failure
+      - capture-reason
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: forwarded-response
     label: forwarded response
     meaning: "An inference response's provider and headers that another extension emits on purse:observe:v1 because the host event does not reach purse with it"
@@ -332,7 +790,7 @@ terms:
         from: specs/thesaurus.md
   - id: fresh
     label: fresh
-    meaning: A capture younger than its freshness period
+    meaning: "Of a capture: younger than its freshness period, with no header observation recorded after last start"
     owner: specs/refresh.md
     group: Collection
     key: shared
@@ -341,6 +799,9 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: A capture younger than its freshness period
   - id: freshness-period
     label: freshness period
     meaning: The time a capture stays fresh
@@ -365,6 +826,20 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: group-tag
+    label: group tag
+    meaning: "A quota pool's family tokens joined with /"
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - family-token
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: guided-model
     label: guided model
     meaning: A provider id and a model id that a model guidance names
@@ -372,10 +847,14 @@ terms:
     group: Host
     key: shared
     status: active
+    distinguish:
+      - matching-models
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: guided-view
     label: guided view
     meaning: "The billing report narrowed to guided models, per user-interface.md"
@@ -389,6 +868,34 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: handler-context
+    label: handler context
+    meaning: "The context passed to the host's after_provider_response handler"
+    owner: specs/adapter-anthropic.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - live-context
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: header-fallback
+    label: header fallback
+    meaning: Limit windows taken from a recent header observation when the usage request fails
+    owner: specs/adapter-anthropic.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - header-observation
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: header-observation
     label: header observation
     meaning: "Limit values purse read from response headers of a provider's inference requests the host made"
@@ -396,6 +903,8 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - header-fallback
     history:
       - date: 2026-11-14
         op: import
@@ -407,6 +916,8 @@ terms:
       - date: 2026-11-14
         op: update
         meaning: Limit values purse read from response headers of anthropic inference requests the host made
+      - date: 2026-11-26
+        op: update
   - id: host
     label: host
     meaning: The pi process and extension API purse runs in
@@ -429,10 +940,38 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: in-flight-refresh
+    label: in-flight refresh
+    meaning: "A cache entry's refresh that has started and not settled"
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - single-flight
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: inference-request
+    label: inference request
+    meaning: "A request the host sends to a provider's inference service"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - usage-request
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: inventory
     label: inventory
-    meaning: "The host's registered model list, from the model registry"
-    owner: specs/adapter-contract.md
+    meaning: "The host runtime's registered model list"
+    owner: "../pi-dent-agent/specs/model-string.md"
     group: Host
     key: shared
     status: active
@@ -440,6 +979,13 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/adapter-contract.md
+        to: "../pi-dent-agent/specs/model-string.md"
+      - date: 2026-11-26
+        op: update
+        meaning: "The host's registered model list, from the model registry"
   - id: inventory-model
     label: inventory model
     meaning: "One inventory entry in the shape of specs/adapter-contract.md#inventory-model"
@@ -454,6 +1000,16 @@ terms:
       - date: 2026-11-26
         op: update
         meaning: One inventory entry in the shape of adapter-contract.md Section 2.1
+  - id: issue-order
+    label: issue order
+    meaning: The order in which an adapter issued its requests and commands
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
   - id: json-compatible-value
     label: JSON-compatible value
     meaning: "null, a boolean, a finite number, a string, or an array or plain object whose members are all JSON-compatible values"
@@ -471,6 +1027,44 @@ terms:
         to: specs/query-protocol.md
       - date: 2026-11-14
         op: update
+  - id: key-list-request
+    label: key list request
+    meaning: "Exa's request listing the team's API keys"
+    owner: specs/adapter-exa.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - credits-request
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: key-path
+    label: key path
+    meaning: The dotted path of a configuration value that a diagnostic names
+    owner: specs/config-file.md
+    group: Billing state
+    key: local
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
+  - id: key-usage-request
+    label: key usage request
+    meaning: "Exa's request for one key's cost over the last 30 days"
+    owner: specs/adapter-exa.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - usage-request
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: known-provider
     label: known provider
     meaning: "A provider purse serves by default, per refresh.md"
@@ -478,32 +1072,78 @@ terms:
     group: Host
     key: shared
     status: active
+    distinguish:
+      - served-provider
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+  - id: last-start
+    label: last start
+    meaning: The time the latest refresh of a provider started
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - completion-time
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: limit-type
+    label: limit type
+    meaning: A metric type ending in /limit
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - metric-type
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: limit-window
     label: limit window
-    meaning: One usage allowance with its consumption and reset
+    meaning: "One usage allowance or held amount an adapter reports, with its consumption and, when it has one, its reset"
     owner: specs/billing-state.md
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - quota-pool
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: One usage allowance with its consumption and reset
+      - date: 2026-11-26
+        op: update
   - id: live-context
     label: live context
-    meaning: "The host context purse uses for the model registry, per refresh.md"
+    meaning: "The host context of the latest session_start event or /purse command handler, through which purse reads the host"
     owner: specs/refresh.md
     group: Host
     key: shared
     status: active
+    distinguish:
+      - handler-context
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: "The host context purse uses for the model registry, per refresh.md"
+      - date: 2026-11-26
+        op: update
   - id: low-balance-threshold
     label: low-balance threshold
     meaning: "A provider's configured balance below which a balance item's severity is low"
@@ -511,11 +1151,43 @@ terms:
     group: Billing state
     key: local
     status: active
+    distinguish:
+      - percent-threshold
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: matching-models
+    label: matching models
+    meaning: The inventory model ids that contain a family token of a quota pool
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - guided-model
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: metric-type
+    label: metric type
+    meaning: A Cloud Monitoring quota metric type string
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - limit-type
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
         op: update
   - id: minimum-interval
     label: minimum interval
@@ -565,6 +1237,20 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: month-start
+    label: month start
+    meaning: The latest midnight in America/Los_Angeles that begins a calendar month
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - spend-cap
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: offer
     label: offer
     meaning: "The service's call of a request's respond callback with the reply promise"
@@ -577,6 +1263,37 @@ terms:
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+  - id: origin
+    label: origin
+    meaning: "The normalized scheme, host, and port of an https URL"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - provider-origin
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: outcome
+    label: outcome
+    meaning: "What one transport request or command run resolves to: a success, or a failure with a reason"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: confusable
+    status: active
+    distinguish:
+      - adapter-result
+      - consumer-local-outcome
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
         op: update
   - id: past-its-reset
     label: past its reset
@@ -591,6 +1308,20 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: percent-threshold
+    label: percent threshold
+    meaning: "The configured low or critical percentage at which a limit window's severity rises"
+    owner: specs/config-file.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - low-balance-threshold
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: plan
     label: plan
     meaning: "The name of the account's subscription or usage tier"
@@ -598,10 +1329,14 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - quota-summary
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: price
     label: price
     meaning: "A model's rates, tiers, source, and schedule, specified in prices.md"
@@ -616,14 +1351,22 @@ terms:
   - id: price-schedule
     label: price schedule
     meaning: "Recurring time windows during which a multiplier applies to a provider's rates"
-    owner: specs/adapter-deepseek.md
+    owner: specs/prices.md
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - built-in-schedule
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: reown
+        from: specs/adapter-deepseek.md
+        to: specs/prices.md
+      - date: 2026-11-26
+        op: update
   - id: provider
     label: provider
     meaning: "A pi provider id, such as anthropic or llm-dralban68; the unit billing state is kept per"
@@ -642,21 +1385,65 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - status
+      - provider-settings
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: provider-key
+    label: provider key
+    meaning: "A key of one provider's settings: free, adapter, ttlSeconds, lowBalance, prices, schedule, or project"
+    owner: specs/config-file.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - purse-root-key
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: provider-origin
     label: provider origin
-    meaning: "The https origin of a provider's inference service, fixed per adapter"
+    meaning: "The https origin the host sends a provider's inference requests to, fixed per adapter; a tool provider has none"
     owner: specs/adapter-contract.md
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - origin
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: "The https origin of a provider's inference service, fixed per adapter"
+      - date: 2026-11-26
+        op: update
+  - id: provider-settings
+    label: provider settings
+    meaning: "One provider's object under providers in the configuration file"
+    owner: specs/config-file.md
+    group: Billing state
+    key: shared
+    status: active
+    reject:
+      - configuration entry
+    distinguish:
+      - provider-entry
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: provider-severity
     label: provider severity
     meaning: The severity of a provider over its provider-wide limit windows and usage-gating balance
@@ -670,6 +1457,34 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: provider-wide-window
+    label: provider-wide window
+    meaning: "A limit window that applies to all of the provider's models"
+    owner: specs/adapter-anthropic.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - scoped-window
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: purse-root-key
+    label: root key
+    meaning: "A top-level key of the configuration file: providers, severity, or statusLine"
+    owner: specs/config-file.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - provider-key
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: query
     label: query
     meaning: "One request on purse:query:v1 and its reply"
@@ -681,6 +1496,62 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: quota-id
+    label: quota id
+    meaning: "A Google quota's limit name, which matches its quota metadata"
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - quota-metadata
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: quota-metadata
+    label: quota metadata
+    meaning: The cached quota ids and refresh intervals from Cloud Quotas
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - quota-id
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: quota-pool
+    label: quota pool
+    meaning: An Antigravity quota group shared by several models
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - limit-window
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: quota-summary
+    label: quota summary
+    meaning: "Antigravity's first request of a refresh, which yields the quota pool windows"
+    owner: specs/adapter-antigravity.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - plan
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: rate
     label: rate
     meaning: "USD per million tokens for one token class: input, output, cache read, cache write"
@@ -688,10 +1559,28 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - effective-rate
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+  - id: rate-override
+    label: rate override
+    meaning: A configured rate that replaces the inventory rate of one model
+    owner: specs/config-file.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - adapter-spec-override
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: reason-code
     label: reason code
     meaning: An identifier stating why data is missing or a refresh failed
@@ -699,13 +1588,32 @@ terms:
     group: Billing state
     key: shared
     status: active
+    distinguish:
+      - status
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+  - id: recorded-failure
+    label: recorded failure
+    meaning: "A cache entry's reason and time of its latest failed refresh, cleared by every success"
+    owner: specs/refresh.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - whole-failure
+      - failure-count
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: refresh
     label: refresh
-    meaning: One run of an adapter updating its cache entry
+    meaning: "One started attempt to update a provider's cache entry, normally by running its adapter"
     owner: specs/refresh.md
     group: Collection
     key: shared
@@ -714,6 +1622,49 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: One run of an adapter updating its cache entry
+  - id: refresh-deadline
+    label: refresh deadline
+    meaning: "The 15 seconds within which a refresh must settle, credential resolution included"
+    owner: specs/refresh.md
+    group: Collection
+    key: shared
+    status: active
+    reject:
+      - overall deadline
+    history:
+      - date: 2026-11-26
+        op: add
+  - id: refresh-layer
+    label: refresh layer
+    meaning: "The part of purse that starts refreshes, runs the credential checks, and calls an adapter's run"
+    owner: specs/refresh.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - adapter
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: render-time
+    label: render time
+    meaning: The time at which the billing report or the status line is rendered
+    owner: specs/user-interface.md
+    group: Host
+    key: shared
+    status: active
+    distinguish:
+      - derivation-time
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: reply
     label: reply
     meaning: "The object an offer's promise settles to"
@@ -725,6 +1676,48 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: requester
+    label: requester
+    meaning: The caller that requested a refresh and receives the provider entry
+    owner: specs/refresh.md
+    group: Collection
+    key: local
+    status: active
+    distinguish:
+      - consumer
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: rpm-window
+    label: rpm window
+    meaning: "AMD's requests-per-minute limit window, read from its rpm headers"
+    owner: specs/adapter-amd.md
+    group: Adapters
+    key: local
+    status: active
+    distinguish:
+      - budget-window
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: scoped-element
+    label: scoped element
+    meaning: An element of the Anthropic limits array that measures one model group
+    owner: specs/adapter-anthropic.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - scoped-window
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: scoped-window
     label: scoped window
     meaning: "A limit window that applies to some of the provider's models only, its models not null"
@@ -732,11 +1725,92 @@ terms:
     group: Billing state
     key: local
     status: active
+    distinguish:
+      - provider-wide-window
+      - scoped-element
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+  - id: selected-provider
+    label: selected provider
+    meaning: A known provider the /purse arguments select
+    owner: specs/user-interface.md
+    group: Host
+    key: local
+    status: active
+    distinguish:
+      - served-provider
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: series
+    label: series
+    meaning: "One Cloud Monitoring time series, with a family, a quota id, a model, and a value"
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - series-total
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: series-total
+    label: series total
+    meaning: The sum of the finite point values of one series
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - series
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: served-capture
+    label: served capture
+    meaning: "The capture a cache entry serves: one younger than the serving age"
+    owner: specs/billing-state.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - capture
+      - stale
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: served-provider
+    label: served provider
+    meaning: A provider id a query is served for
+    owner: specs/query-protocol.md
+    group: Protocol and interface
+    key: local
+    status: active
+    distinguish:
+      - known-provider
+      - selected-provider
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
         op: update
   - id: service
     label: service
@@ -758,10 +1832,14 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - capture-age
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: session-branch
     label: session branch
     meaning: The session entries from the start of the session to its current leaf
@@ -802,22 +1880,35 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - in-flight-refresh
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
   - id: slash-command
     label: slash command
-    meaning: "A command invoked in the pi console as /<name>"
-    owner: specs/user-interface.md
+    meaning: A command the console invokes by name with a leading slash
+    owner: "../pi-dent-agent/specs/slash-commands.md"
     group: Protocol and interface
-    key: local
+    key: confusable
     status: active
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
+        op: reown
+        from: specs/user-interface.md
+        to: "../pi-dent-agent/specs/slash-commands.md"
+      - date: 2026-11-26
+        op: update
+        meaning: "A command invoked in the pi console as /<name>"
+      - date: 2026-11-26
         op: update
   - id: spend-cap
     label: spend cap
@@ -828,11 +1919,14 @@ terms:
     status: active
     distinguish:
       - balance
+      - month-start
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
         op: update
   - id: stale
     label: stale
@@ -841,6 +1935,8 @@ terms:
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - served-capture
     history:
       - date: 2026-11-14
         op: import
@@ -849,6 +1945,25 @@ terms:
         op: reown
         from: specs/refresh.md
         to: specs/user-interface.md
+      - date: 2026-11-26
+        op: update
+  - id: status
+    label: status
+    meaning: "A provider entry's classification: the first status row whose condition holds"
+    owner: specs/billing-state.md
+    group: Billing state
+    key: confusable
+    status: active
+    distinguish:
+      - provider-entry
+      - reason-code
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
   - id: status-line
     label: status line
     meaning: "purse's footer status text for the current model's provider"
@@ -860,6 +1975,20 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: store
+    label: store
+    meaning: "An adapter's private synchronous key-value store, whose values may expire and which lasts as long as the cache"
+    owner: specs/adapter-contract.md
+    group: Collection
+    key: shared
+    status: active
+    distinguish:
+      - cache
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: suppression
     label: suppression
     meaning: Not starting a requested refresh because of backoff or the minimum interval
@@ -871,6 +2000,20 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: tier
+    label: tier
+    meaning: Rates that apply above an input-token count
+    owner: specs/prices.md
+    group: Billing state
+    key: confusable
+    status: active
+    distinguish:
+      - usage-tier
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: time-left
     label: time left
     meaning: "The interval from the render time to a limit window's resetsAt"
@@ -884,6 +2027,16 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-14
         op: update
+  - id: time-series-request
+    label: time-series request
+    meaning: The paged Cloud Monitoring request for the time series of one metric type
+    owner: specs/adapter-google.md
+    group: Billing state
+    key: local
+    status: active
+    history:
+      - date: 2026-11-26
+        op: add
   - id: tool-provider
     label: tool provider
     meaning: "A provider whose adapter reads a non-model vendor account, such as exa, with a credential from the environment"
@@ -918,6 +2071,23 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: usage-request
+    label: usage request
+    meaning: "An adapter's request to the vendor's usage endpoint"
+    owner: specs/adapter-anthropic.md
+    group: Billing state
+    key: shared
+    status: active
+    distinguish:
+      - inference-request
+      - key-usage-request
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
   - id: usage-tier
     label: usage tier
     meaning: "Google's per-project level of rate limits, reported as the plan"
@@ -925,11 +2095,15 @@ terms:
     group: Billing state
     key: local
     status: active
+    distinguish:
+      - tier
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
         op: update
   - id: vendor
     label: vendor
@@ -942,14 +2116,55 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+  - id: vendor-string
+    label: vendor string
+    meaning: A string an adapter spec copies from a vendor response into a field
+    owner: specs/billing-state.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - cleaning
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
+  - id: violating-value
+    label: violating value
+    meaning: "The smallest configuration value that violates its contract, ignored with one diagnostic"
+    owner: specs/config-file.md
+    group: Billing state
+    key: local
+    status: active
+    distinguish:
+      - diagnostic
+    history:
+      - date: 2026-11-26
+        op: add
+      - date: 2026-11-26
+        op: update
   - id: whole-failure
     label: whole failure
-    meaning: An adapter outcome with one reason code and no facet values
+    meaning: "An adapter result that is a reason alone, failing every exposed facet"
     owner: specs/adapter-contract.md
     group: Collection
     key: shared
     status: active
+    distinguish:
+      - recorded-failure
+      - adapter-result
+      - first-failure
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: An adapter outcome with one reason code and no facet values
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update
+      - date: 2026-11-26
+        op: update

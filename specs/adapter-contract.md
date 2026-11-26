@@ -49,7 +49,7 @@ dependencies:
 | `credentials`   | `() => Promise<{ apiKey, oauth } \| undefined>`: the first call returns the credentials [credentials and checks](#credentials) checked; each later call resolves and checks them afresh, `undefined` when a check fails. `apiKey` is a non-empty string.                                                                                                                                                          |
 | `inventory`     | The inventory models of the provider ([inventory model](#inventory-model)), read when the refresh starts.                                                                                                                                                                                                                                                                                                         |
 | `clock`         | `() => number`: current epoch milliseconds.                                                                                                                                                                                                                                                                                                                                                                       |
-| `configuration` | The provider's configuration entry ([config-file.md, keys](config-file.md#keys)).                                                                                                                                                                                                                                                                                                                                 |
+| `configuration` | The provider settings ([config-file.md, keys](config-file.md#keys)).                                                                                                                                                                                                                                                                                                                                              |
 | `store`         | The adapter's private store (below).                                                                                                                                                                                                                                                                                                                                                                              |
 | `observations`  | `latest()`: the latest header observation (limit values pi-dent-purse read from response headers of the provider's inference requests the host made) recorded for the adapter's provider, in the shape its adapter spec fixes ([adapter-anthropic.md, header observations](adapter-anthropic.md#header-observations); [adapter-amd.md, header observations](adapter-amd.md#header-observations)), or `undefined`. |
 
@@ -74,12 +74,12 @@ The store is synchronous and private to one adapter: `get(key)` returns the valu
 
 The adapter result is either a whole failure `{ reason, retryAfter? }`, or:
 
-| Field           | Contract                                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------------------------- |
-| `facets`        | A facet value for each exposed facet.                                                                     |
-| `firstFailure`  | `{ reason, retryAfter? }` of the first failed request or command in issue order; absent when none failed. |
-| `capturedAt`    | Epoch milliseconds, only where an adapter spec assigns it.                                                |
-| `captureReason` | A reason code, only where an adapter spec assigns it.                                                     |
+| Field           | Contract                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `facets`        | A facet value for each exposed facet.                                                                                        |
+| `firstFailure`  | The first failure: `{ reason, retryAfter? }` of the first failed request or command in issue order; absent when none failed. |
+| `capturedAt`    | Epoch milliseconds, only where an adapter spec assigns it.                                                                   |
+| `captureReason` | A reason code, only where an adapter spec assigns it.                                                                        |
 
 A request fails when its outcome is a failure, or when its body is `bad-response` or
 `vendor-error` per its adapter spec; its reason is then that reason. A command fails when its

@@ -12,7 +12,7 @@ owned by [billing-state.md](billing-state.md); refresh behavior by [refresh.md](
 | `purse:changed:v1` | service → consumers | A notification ([change notification](#change-notification)).     |
 | `purse:observe:v1` | emitter → service   | A forwarded response ([forwarded response](#forwarded-response)). |
 
-The service is pi-dent-purse. The host bus delivers an event synchronously to every listener, in
+The service is pi-dent-purse. The event bus delivers an event synchronously to every listener, in
 registration order, during `emit`; a listener's code before its first `await` runs inside
 `emit`.
 

@@ -39,8 +39,8 @@ Loading rules, in this order of precedence:
 2. On a provider whose `free` is `true`, every other provider key produces one diagnostic and is
    ignored.
 3. A value violating its contract produces one diagnostic and is ignored; its default applies,
-   an optional key or a provider entry is absent, and siblings still load. The violating
-   value is the smallest of: a rate field; a `prices` entry; a provider key; a provider entry;
+   an optional key or the provider settings are absent, and siblings still load. The violating
+   value is the smallest of: a rate field; a `prices` entry; a provider key; the provider settings;
    a root key. Exceptions:
    - any violation inside `schedule` makes the whole `schedule` the violating value, with one
      diagnostic per violation, each naming its own key path;
