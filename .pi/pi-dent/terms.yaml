@@ -147,13 +147,15 @@ terms:
     meaning: "One purse:changed:v1 event"
     owner: specs/query-protocol.md
     group: Protocol and interface
-    key: local
+    key: shared
     status: active
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-14
+        op: update
+      - date: 2026-11-26
         op: update
   - id: cloud-project
     label: cloud project
@@ -440,7 +442,7 @@ terms:
         from: specs/thesaurus.md
   - id: inventory-model
     label: inventory model
-    meaning: One inventory entry in the shape of adapter-contract.md Section 2.1
+    meaning: "One inventory entry in the shape of specs/adapter-contract.md#inventory-model"
     owner: specs/adapter-contract.md
     group: Host
     key: shared
@@ -449,6 +451,9 @@ terms:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
+      - date: 2026-11-26
+        op: update
+        meaning: One inventory entry in the shape of adapter-contract.md Section 2.1
   - id: json-compatible-value
     label: JSON-compatible value
     meaning: "null, a boolean, a finite number, a string, or an array or plain object whose members are all JSON-compatible values"
