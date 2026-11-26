@@ -4,7 +4,7 @@ This document specifies the `price` of each model in a provider entry
 ([billing-state.md](billing-state.md), Section 1). Prices come from the inventory and
 configuration only; deriving them MUST NOT issue a request or run a command.
 
-## 1. Price
+## 1. Price {#price}
 
 | Field      | Type                                                              | Contract                                                   |
 | ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -15,7 +15,7 @@ configuration only; deriving them MUST NOT issue a request or run a command.
 
 Rates MUST NOT be pre-multiplied by a schedule.
 
-## 2. Derivation
+## 2. Derivation {#derivation}
 
 For each inventory model of the provider, in order:
 
@@ -30,7 +30,7 @@ For each inventory model of the provider, in order:
    otherwise the built-in schedule of the provider's adapter when its spec gives one and the
    provider's `adapter` configuration is not `false`; otherwise `null`.
 
-## 3. Schedule
+## 3. Schedule {#schedule}
 
 | Field        | Type                   | Contract                                                                                                                                                         |
 | ------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,12 +48,12 @@ transition skips takes effect at the transition instant.
 Derivation receives only schedules that satisfy this table: configured ones validated per
 [config-file.md](config-file.md), Section 2, and built-in ones as their adapter spec gives them.
 
-## 4. Normative references
+## 4. Normative references {#references}
 
 - [IANA TZ] IANA Time Zone Database, any release supported by the host runtime's ECMAScript
   `Intl` API: the zone names and offsets of Section 3.
 
-## 5. Specification gaps
+## 5. Specification gaps {#gaps}
 
 - `decision`: pricing for a vendor account settled in a currency other than USD.
 - `decision`: whether an all-zero inventory cost can mean a genuinely free model outside a free

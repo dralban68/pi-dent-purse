@@ -5,7 +5,7 @@ from adapters, prices, and configuration, and serves through the
 [query protocol](query-protocol.md) and the [user interface](user-interface.md). How captures
 are made and cached is owned by [refresh.md](refresh.md); prices by [prices.md](prices.md).
 
-## 1. Provider entry
+## 1. Provider entry {#provider-entry}
 
 A provider entry is a JSON-compatible object:
 
@@ -35,7 +35,7 @@ A facet is `plan`, `balance`, or `limits`. A facet value is exactly one of:
 - An unknown number MUST be `null` or its facet `unavailable`; it MUST NOT be `0`.
 - A known `limits` or `balance` value MUST NOT be an empty array.
 
-## 2. Status
+## 2. Status {#status}
 
 The status is the first row whose condition holds:
 
@@ -56,7 +56,7 @@ that is not exposed is ignored. For `unknown-provider`, `free`, and `no-adapter`
 `reason`, `adapter`, `capturedAt`, and `freshUntil` are `null` and `stale` is `false`; otherwise
 `adapter` is the provider id. For `not-collected`, `reason` is `not-collected`.
 
-## 3. Limit window
+## 3. Limit window {#limit-window}
 
 | Field           | Type               | Contract                                                                                                 |
 | --------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ first rule that applies:
 3. `used` is known and `limit` is `0`: `100`;
 4. otherwise `null`.
 
-## 4. Balance
+## 4. Balance {#balance}
 
 | Field             | Type     | Contract                                                                                    |
 | ----------------- | -------- | ------------------------------------------------------------------------------------------- |
@@ -111,7 +111,7 @@ first rule that applies:
 
 An adapter MUST NOT sum amounts across currencies; one item per currency.
 
-## 5. Severity
+## 5. Severity {#severity}
 
 `Severity` is one of `ok`, `low`, `critical`, `exhausted`, `unknown`; the order of gravity is
 `ok` < `low` < `critical` < `exhausted`. `low` and `critical` thresholds are the configured
@@ -132,7 +132,7 @@ percentages ([config-file.md](config-file.md)).
 - Model severity: as provider severity, additionally counting limit windows whose `models`
   contains the model id.
 
-## 6. Reason codes
+## 6. Reason codes {#reason-codes}
 
 | `ReasonCode`             | Meaning                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------- |
@@ -160,7 +160,7 @@ percentages ([config-file.md](config-file.md)).
 | `project-unresolved`     | The cloud project owning the provider's API key could not be determined.           |
 | `internal`               | An unexpected failure inside pi-dent-purse.                                        |
 
-## 7. Content restrictions
+## 7. Content restrictions {#content-restrictions}
 
 - A field MUST NOT carry a credential, an account identifier (email, user, organization, workspace,
   customer, billing account, project, or key id or name), a URL, a response header value, or
@@ -170,13 +170,13 @@ percentages ([config-file.md](config-file.md)).
   applies this before returning its result.
 - Number fields MUST be finite; a non-finite vendor number is absent.
 
-## 8. Normative references
+## 8. Normative references {#references}
 
 - [ISO 4217] ISO 4217:2015 Codes for the representation of currencies, alphabetic codes: the
   `currency` fields of Sections 3 and 4.
 - [Unicode] The Unicode Standard, Version 15.0, clause 3.4 (code points) and clause 4.5
   (general category): vendor string cleaning in Section 7.
 
-## 9. Specification gaps
+## 9. Specification gaps {#gaps}
 
 None.

@@ -2,7 +2,7 @@
 
 This document specifies pi-dent-purse's configuration file and environment variables.
 
-## 1. File
+## 1. File {#file}
 
 The configuration file is `~/.pi/purse/purse.conf`, or the absolute path in `PURSE_CONF` when
 set. pi-dent-purse MUST read it once per boot window, at the first `session_start`, and serve that
@@ -14,7 +14,7 @@ holding no JSON value (empty, or only whitespace and comments), is an empty conf
 silently. A read failure other than a missing file, a parse failure, or a root that is not an
 object produces one diagnostic and an empty configuration.
 
-## 2. Keys
+## 2. Keys {#keys}
 
 | Root key     | Type                           | Default                         | Contract                                                                                                                                      |
 | ------------ | ------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ reports it.
 }
 ```
 
-## 3. Environment
+## 3. Environment {#environment}
 
 | Variable                | Contract                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ reports it.
 | `PURSE_OFFLINE`         | `1` disables refreshes ([refresh.md](refresh.md), Section 3); other values are ignored.           |
 | `PURSE_EXA_SERVICE_KEY` | The `exa` credential variable ([adapter-exa.md](adapter-exa.md), Section 1).                      |
 
-## 4. Diagnostics
+## 4. Diagnostics {#diagnostics}
 
 A diagnostic names the configuration file path and the key path of the offending value (for
 example `providers.zai.schedule.windows[0].from`); one about the file as a whole names no key
@@ -80,7 +80,7 @@ diagnostic once per boot window through the host UI notification API, level `war
 `purse: <message>`, at the first `session_start` whose context has a UI. A diagnostic MUST NOT
 fail the extension.
 
-## 5. Normative references
+## 5. Normative references {#references}
 
 - [RFC 8259] The JavaScript Object Notation (JSON) Data Interchange Format, T. Bray, 2017:
   the grammar of Section 1, which this specification extends with comments and trailing commas.
@@ -88,6 +88,6 @@ fail the extension.
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
   `u` flag.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `decision`: whether a project-local configuration layer is wanted.

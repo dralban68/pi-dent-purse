@@ -5,7 +5,7 @@ authentication (Google Antigravity / Cloud Code Assist). The plan, shared quota 
 credits come from the service's usage RPCs, called with the OAuth access token the host holds.
 Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                                                                                                                                   |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 | body cap         | 1 MiB                                                                                                                                   |
 | exposed facets   | `plan`, `limits`                                                                                                                        |
 
-## 2. Authentication
+## 2. Authentication {#authentication}
 
 After the checks of [adapter-contract.md](adapter-contract.md), Section 3: `oauth` MUST be
 `true`; otherwise the result is a whole failure with `unsupported-auth` and no request is made.
@@ -25,7 +25,7 @@ it MUST parse as an object whose `token` and `projectId` are strings matching
 request is made. The `token` string is the access token of Sections 3 and 4. The access token
 and the `projectId` MUST NOT appear outside the requests of Sections 3 and 4.
 
-## 3. Quota summary
+## 3. Quota summary {#quota-summary}
 
 First request of a refresh. `POST
 https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary` with headers
@@ -73,7 +73,7 @@ the service's refusal to report account quotas to a free-tier subscription, and 
 `http-403` is kept. Otherwise `limits` is `known` when at least one window of Section 3 or
 Section 4 exists, and `unavailable` with `empty-response` when none does.
 
-## 4. Plan and credits
+## 4. Plan and credits {#plan-and-credits}
 
 Second request of a refresh. `POST
 https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist` with the headers of
@@ -103,12 +103,12 @@ omitted; the windows of Section 3 are kept. The request order of a refresh is Se
 Section 4; `firstFailure` is the first failure in that order, and both requests are made even
 when the first fails.
 
-## 5. Normative references
+## 5. Normative references {#references}
 
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, clause
   5.6: the `resetTime` values of Section 3.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `decision`: failing over to the sandbox and `cloudcode-pa` origins of the host allowlist when
   the provider origin fails, as the reference client does.

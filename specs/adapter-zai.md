@@ -3,7 +3,7 @@
 This document specifies the adapter for provider `zai` with a GLM Coding Plan API key. Shared
 behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                       |
 | ---------------- | --------------------------- |
@@ -13,7 +13,7 @@ behavior is owned by [adapter-contract.md](adapter-contract.md).
 | body cap         | 64 KiB                      |
 | exposed facets   | `plan`, `balance`, `limits` |
 
-## 2. Requests
+## 2. Requests {#requests}
 
 The three requests run concurrently, each with header `authorization: Bearer <apiKey>`:
 
@@ -27,7 +27,7 @@ Envelope: a body that is not an object fails with `bad-response`; unless its `su
 its `code` is `200`, the request fails with `vendor-error`. A failed request makes the facets it
 feeds `unavailable` with its reason, except as Section 4 states.
 
-## 3. Limits
+## 3. Limits {#limits}
 
 From quota `data.limits[]`; each element is an object, else skipped:
 
@@ -46,7 +46,7 @@ From quota `data.limits[]`; each element is an object, else skipped:
   `null`. `models` `null`; `source` `endpoint`.
 - No window: `limits` is `unavailable` with `empty-response`.
 
-## 4. Plan
+## 4. Plan {#plan}
 
 First that applies: the `productName` of the first plan `data[]` object whose `status` is
 `VALID`, when it is a string that is not empty after cleaning
@@ -54,13 +54,13 @@ First that applies: the `productName` of the first plan `data[]` object whose `s
 condition; `unavailable` with the plan request's reason when that request failed; otherwise
 `unavailable` with `empty-response`. No other field of either body is read.
 
-## 5. Balance
+## 5. Balance {#balance}
 
 `data.availableBalance` of the balance body, when a finite number, yields one item: `amount`
 that number, `currency` `USD`, `currencyAssumed` `true`, `gatesUsage` `false`. When the balance request
 succeeded and the value is not a finite number, `balance` is `unavailable` with `bad-response`.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `decision`: the balance currency; the body carries none.
 - `decision`: whether provider `zai-coding-cn` (China host) needs an adapter.

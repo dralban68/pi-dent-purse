@@ -5,7 +5,7 @@ usage tier, and the token counts behind the estimated spend come from Google Clo
 with an access token from the locally installed `gcloud` command-line tool. Shared behavior is
 owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                                                                                                       |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Patterns are [ECMAScript] regular expressions. Sections 2–7 run in order. A fa
 unless its section states otherwise. A paged request follows `nextPageToken` as `pageToken` for
 at most 5 pages; a failed page fails the request.
 
-## 2. Access token
+## 2. Access token {#access-token}
 
 Run `gcloud` with exactly the arguments `auth`, `print-access-token`, `--quiet`,
 `--verbosity=error`; deadline 10 seconds; output cap 8 KiB.
@@ -36,7 +36,7 @@ pi-dent-purse MUST NOT run any other `gcloud` invocation and MUST NOT change `gc
 accounts, or components. Every request below sends header `authorization: Bearer <access
 token>`.
 
-## 3. Cloud project
+## 3. Cloud project {#cloud-project}
 
 The cloud project is the provider's `project` configuration ([config-file.md](config-file.md))
 when set; otherwise the store item keyed by the [FIPS 180-4] SHA-256 digest of the API key,
@@ -51,7 +51,7 @@ cloud project, capture 1 is the cloud project, stored without expiry under that 
 The cloud project MUST NOT appear outside the paths of requests to the host allowlist; in
 particular a store key holds its digest, never the project.
 
-## 4. Quota metadata
+## 4. Quota metadata {#quota-metadata}
 
 Paged `GET https://cloudquotas.googleapis.com/v1/projects/<cloud project>/locations/global/services/generativelanguage.googleapis.com/quotaInfos?pageSize=200`,
 skipped while the store holds its result under key
@@ -64,7 +64,7 @@ A quota id's interval is `day` when its metadata `refreshInterval` is `day`, `mi
 quota id (or is absent), `day` when the quota id contains `PerDay`, `minute` when it contains
 `PerMinute`; otherwise unknown.
 
-## 5. Active limits
+## 5. Active limits {#active-limits}
 
 Metric types: paged `GET https://monitoring.googleapis.com/v3/projects/<cloud project>/metricDescriptors`
 with query parameters `filter`
@@ -122,7 +122,7 @@ A repeated `id` keeps the first, in ascending order of limit type by UTF-16 code
 response order. No series (or no limit type): `plan` and `limits` are `unavailable` with
 `empty-response`. Series but no window: `limits` is `unavailable` with `empty-response`.
 
-## 6. Daily usage
+## 6. Daily usage {#daily-usage}
 
 For each family with a `day` window whose `quota/<family>/usage` is a metric type,
 concurrently: the Section 5 time-series request with `filter`
@@ -135,7 +135,7 @@ the same quota id and model (`limit_name` and `model` of `metric.labels`); `0` w
 request succeeded and no such series exists. A failure is not a whole failure: `used` stays
 `null` for the family's windows, as it does for a family without a usage metric type.
 
-## 7. Estimated spend
+## 7. Estimated spend {#estimated-spend}
 
 Runs when Section 5 yielded a window and the usage tier is not `Free tier`; adds one window
 after those of Section 5. The month start is the latest midnight in `America/Los_Angeles`
@@ -178,7 +178,7 @@ A failure in this section is not a whole failure.
 > derived, is informational: it never implies `exhausted` and the estimate gates nothing
 > (`severity` is always `unknown`).
 
-## 8. Normative references
+## 8. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
@@ -192,7 +192,7 @@ A failure in this section is not a whole failure.
 - [IANA TZ] IANA Time Zone Database, any release supported by the host runtime's ECMAScript
   `Intl` API: the zone `America/Los_Angeles` of Sections 5 to 7.
 
-## 9. Specification gaps
+## 9. Specification gaps {#gaps}
 
 - `live check`: the usage-tier inference for a paid tier 2 or 3 project, and for a project
   whose series all carry the value `-1`; one paid tier 1 project was observed.

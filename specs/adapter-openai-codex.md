@@ -3,7 +3,7 @@
 This document specifies the adapter for provider `openai-codex` with ChatGPT subscription OAuth
 authentication. Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                 |
 | ---------------- | --------------------- |
@@ -13,19 +13,19 @@ authentication. Shared behavior is owned by [adapter-contract.md](adapter-contra
 | body cap         | 16 KiB                |
 | exposed facets   | `plan`, `limits`      |
 
-## 2. Authentication
+## 2. Authentication {#authentication}
 
 After the checks of [adapter-contract.md](adapter-contract.md), Section 3: `oauth` MUST be
 `true`; otherwise the result is a whole failure with `unsupported-auth` and no request is made.
 The token is the `apiKey` of the first `credentials` call.
 
-## 3. Usage request
+## 3. Usage request {#usage-request}
 
 `GET https://chatgpt.com/backend-api/wham/usage` with header `authorization: Bearer <token>`.
 A failed request makes `plan` and `limits` `unavailable` with its reason. A body that is not an
 object is `bad-response`.
 
-## 4. Limits
+## 4. Limits {#limits}
 
 From `rate_limit`, in this order:
 
@@ -41,13 +41,13 @@ From `rate_limit`, in this order:
   `null`; `source` `endpoint`.
 - No window: `limits` is `unavailable` with `empty-response`.
 
-## 5. Plan
+## 5. Plan {#plan}
 
 `plan_type`, when a string that is not empty after cleaning
 ([billing-state.md](billing-state.md), Section 7); otherwise `plan` is `unavailable` with
 `empty-response`.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `decision`: whether `credits` (balance in Codex credits, not a currency) is wanted.
 - `decision`: whether `code_review_rate_limit`, `additional_rate_limits`, and `model_usage` are

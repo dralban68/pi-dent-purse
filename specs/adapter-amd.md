@@ -4,7 +4,7 @@ This document specifies the adapter for provider `amd`, AMD TokenLab, with an AP
 vendor has no usage endpoint: limits come only from the response headers of inference requests
 the host made. Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                          |
 | ---------------- | ------------------------------ |
@@ -17,7 +17,7 @@ the host made. Shared behavior is owned by [adapter-contract.md](adapter-contrac
 The adapter makes no request and runs no command. Any credential is accepted: the adapter has
 no credential check of its own.
 
-## 2. Header observations
+## 2. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
 ([query-protocol.md](query-protocol.md), Section 7). When the handler context's current
@@ -39,7 +39,7 @@ current epoch milliseconds, and:
 A header that is absent, or whose value, trimmed, is empty or does not parse as a finite
 [ECMAScript] number, gives `null`.
 
-## 3. Limits
+## 3. Limits {#limits}
 
 Without a header observation, `limits` is `unavailable` with `not-observed`. Otherwise the result
 has `capturedAt` the observation's `observedAt` and `limits` known with these windows, in this
@@ -62,12 +62,12 @@ order; a window whose `limit` is `null` is omitted, and with neither window `lim
 > Note (non-normative): the rpm window passes its reset a minute after the observation, so its
 > `used` and `percent` then read unknown ([billing-state.md](billing-state.md), Section 3).
 
-## 4. Normative references
+## 4. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 7.1.4.1.1
   (StringToNumber): the parsing of header values in Section 2.
 
-## 5. Specification gaps
+## 5. Specification gaps {#gaps}
 
 - `live check`: the length of the budget window; one observed reset was a month ahead.
 - `decision`: whether a budget observation older than the serving age

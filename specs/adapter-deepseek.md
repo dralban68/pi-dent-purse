@@ -3,7 +3,7 @@
 This document specifies the adapter for provider `deepseek` with an API key. Shared behavior is
 owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                      |
 | ---------------- | -------------------------- |
@@ -13,7 +13,7 @@ owned by [adapter-contract.md](adapter-contract.md).
 | body cap         | 16 KiB                     |
 | exposed facets   | `balance`, `limits`        |
 
-## 2. Balance
+## 2. Balance {#balance}
 
 `GET https://api.deepseek.com/user/balance` with header `authorization: Bearer <apiKey>`. Any
 credential type is accepted: the adapter has no credential check of its own.
@@ -30,7 +30,7 @@ credential type is accepted: the adapter has no credential check of its own.
 - When `is_available` is `false`, every item's severity is `exhausted`.
 - No item: `balance` is `unavailable` with `empty-response`.
 
-## 3. Limits
+## 3. Limits {#limits}
 
 `limits` is known in every result that is not a whole failure, without a request, with these
 windows, their `models` exactly as written whether or not the inventory has those ids (`unit`
@@ -42,7 +42,7 @@ windows, their `models` exactly as written whether or not the inventory has thos
 | `concurrency-deepseek-flash`  | `concurrency flash` | 2500    | `["deepseek-flash"]`  |
 | `concurrency-deepseek-v4-pro` | `concurrency pro`   | 500     | `["deepseek-v4-pro"]` |
 
-## 4. Price schedule
+## 4. Price schedule {#price-schedule}
 
 The adapter's built-in price schedule ([prices.md](prices.md), Section 3) is the off-peak
 discount, multiplier `0.5`, time zone UTC, windows:
@@ -54,13 +54,13 @@ discount, multiplier `0.5`, time zone UTC, windows:
 | `[1,2,3,4,5]` | `10:00` | `24:00` |
 | `[0,6]`       | `00:00` | `24:00` |
 
-## 5. Normative references
+## 5. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
   `u` flag.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `decision`: whether to model Chinese public holidays, which are off-peak, in the price
   schedule.

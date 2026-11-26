@@ -4,7 +4,7 @@ This document specifies the adapter for provider `exa`, a tool provider
 ([adapter-contract.md](adapter-contract.md), Section 1) for the Exa search API, read with an Exa
 team service key. Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant            | Value                                              |
 | ------------------- | -------------------------------------------------- |
@@ -19,7 +19,7 @@ Every request carries header `x-api-key: <apiKey>` and no other header of the ad
 credential is accepted: the adapter has no credential check of its own. A body that is not a JSON
 object is `bad-response`.
 
-## 2. Balance
+## 2. Balance {#balance}
 
 `GET https://admin-api.exa.ai/team-management/credits`.
 
@@ -29,7 +29,7 @@ object is `bad-response`.
   is `unavailable` with it, and the request failed ([adapter-contract.md](adapter-contract.md),
   Section 2).
 
-## 3. Limits
+## 3. Limits {#limits}
 
 `limits` holds one window, the team's spend over the 30 days before the run. It is computed from
 the key list and key usage requests below. The credits request of Section 2 is issued first and
@@ -65,14 +65,14 @@ reason; a key usage request is not issued once one has failed. Otherwise the win
 > Note (non-normative): the key list body carries every key's secret in its `id` field, which is
 > why only `publicId` is read.
 
-## 4. Normative references
+## 4. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
   (RegExp): the syntax and matching of the pattern in Section 3, compiled with the `u` flag.
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, Section
   5.6: the `start_date` and `end_date` values of Section 3.
 
-## 5. Specification gaps
+## 5. Specification gaps {#gaps}
 
 - `decision`: whether per-key budgets (`budgetCents`, `isOverBudget`) or `expiring_credits` are
   wanted.

@@ -4,7 +4,7 @@ This document specifies the versioned protocol through which other extensions re
 state over the host's inter-extension event bus (`pi.events`). The provider entry shape is
 owned by [billing-state.md](billing-state.md); refresh behavior by [refresh.md](refresh.md).
 
-## 1. Channels
+## 1. Channels {#channels}
 
 | Channel            | Direction           | Payload                           |
 | ------------------ | ------------------- | --------------------------------- |
@@ -16,7 +16,7 @@ The service is pi-dent-purse. The host bus delivers an event synchronously to ev
 registration order, during `emit`; a listener's code before its first `await` runs inside
 `emit`.
 
-## 2. Request
+## 2. Request {#request}
 
 | Field       | Type                                   | Contract                                                          |
 | ----------- | -------------------------------------- | ----------------------------------------------------------------- |
@@ -41,7 +41,7 @@ provider's requested refresh, if any, settled, or, when that refresh has not set
 Section 3 requires the reply to settle, the one derived at that time; the providers are served
 concurrently.
 
-## 3. Service obligations
+## 3. Service obligations {#service-obligations}
 
 - The service listener MUST ignore a payload that is not an object or whose `respond` is not a
   function.
@@ -64,7 +64,7 @@ concurrently.
 - Each reply MUST be a new object that is a JSON-compatible value sharing no mutable state with
   pi-dent-purse or with other replies.
 
-## 4. Reply
+## 4. Reply {#reply}
 
 | Field         | Type                                                | Contract                                                                                                                       |
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -73,13 +73,13 @@ concurrently.
 | `generatedAt` | number                                              | Epoch milliseconds at settlement.                                                                                              |
 | `providers`   | Record\<string, ProviderEntry>                      | With `ok`: one provider entry per served provider id (none for `providers: []`); key order is not significant. Otherwise `{}`. |
 
-## 5. Change notification
+## 5. Change notification {#change-notification}
 
 A change notification is `{ "protocol": 1, "providers": [<provider id>, …] }`, emitted when
 [refresh.md](refresh.md), Sections 1 and 3 require. It carries no billing data; consumers re-query,
 `cached` mode sufficing.
 
-## 6. Consumer obligations
+## 6. Consumer obligations {#consumer-obligations}
 
 - A consumer emits a request with a `respond` that accepts only its first call (returning
   `true`) and returns `false` afterwards.
@@ -92,7 +92,7 @@ A change notification is `{ "protocol": 1, "providers": [<provider id>, …] }`,
 - A consumer MUST ignore unknown fields. An unknown `status` of a provider entry is treated as
   `unavailable`; an unknown reason code, unit, source, or window id is kept opaque.
 
-## 7. Forwarded response
+## 7. Forwarded response {#forwarded-response}
 
 A forwarded response is `{ "protocol": 1, "provider": <provider id>, "headers": { <name>: <value>, … } }`,
 emitted by an extension for an inference response of provider `provider` that the host's
@@ -108,7 +108,7 @@ extension created. `headers` holds the response headers, every value a string.
 - An emitter MUST NOT forward a response the host event already reaches pi-dent-purse with, and MUST
   NOT fail its own work when `emit` throws.
 
-## 8. Versioning
+## 8. Versioning {#versioning}
 
 Within `v1`, only additions of optional fields, reason codes, units, sources, window ids, and
 providers are allowed. Removing or renaming a field, changing a meaning, adding a required
@@ -116,12 +116,12 @@ request field, or adding a value to the reply `status`, provider entry `status`,
 `mode`, or `Severity` enumerations requires new channels with suffix `v2`. Before the first
 release, a change of meaning within `v1` is allowed by editing this specification.
 
-## 9. Normative references
+## 9. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
   `u` flag.
 
-## 10. Specification gaps
+## 10. Specification gaps {#gaps}
 
 None.

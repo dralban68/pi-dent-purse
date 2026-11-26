@@ -3,7 +3,7 @@
 This document specifies the adapter for provider `anthropic` with subscription OAuth
 authentication. Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
-## 1. Constants
+## 1. Constants {#constants}
 
 | Constant         | Value                       |
 | ---------------- | --------------------------- |
@@ -13,13 +13,13 @@ authentication. Shared behavior is owned by [adapter-contract.md](adapter-contra
 | body cap         | 64 KiB                      |
 | exposed facets   | `limits`                    |
 
-## 2. Authentication
+## 2. Authentication {#authentication}
 
 After the checks of [adapter-contract.md](adapter-contract.md), Section 3: `oauth` MUST be
 `true`; otherwise the result is a whole failure with `unsupported-auth` and no request is made.
 The token is the `apiKey` of the first `credentials` call.
 
-## 3. Usage request
+## 3. Usage request {#usage-request}
 
 `GET https://api.anthropic.com/api/oauth/usage` with headers:
 
@@ -49,7 +49,7 @@ windows come first, in this order, then the scoped windows (Section 3.1):
 - No window from `five_hour` or `seven_day`: the `limits` facet is `unavailable` with
   `empty-response`.
 
-### 3.1 Scoped windows
+### 3.1 Scoped windows {#scoped-windows}
 
 A scoped window comes from the body's `limits` array, considered per element in body order. An
 element is a scoped element when it is an object whose `kind` is `weekly_scoped`, whose `scope`
@@ -73,7 +73,7 @@ element yields a window:
 - A considered element whose `models` list is empty yields no window.
 - A `limits` that is absent or not an array yields none.
 
-## 4. Header observations
+## 4. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
 ([query-protocol.md](query-protocol.md), Section 7). When the handler context's current
@@ -103,14 +103,14 @@ from the observation, both windows present even when unobserved, `capturedAt` th
 and [adapter-contract.md](adapter-contract.md), Section 3 are not usage request failures and
 never use the observation.
 
-## 5. Normative references
+## 5. Normative references {#references}
 
 - [ISO 8601] ISO 8601-1:2019 Date and time — Representations for information interchange,
   Part 1, clause 5.4 (date and time of day): the `resets_at` format of Section 3.
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 7.1.4.1.1
   (StringToNumber): the parsing of header values in Section 4.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 - `live check`: whether one more credentials call recovers from a 401 of the usage endpoint;
   live runs with the host's OAuth token gave 200 and, after repeated calls, 429, never 401.

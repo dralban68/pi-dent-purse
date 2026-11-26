@@ -5,7 +5,7 @@ with its billing report, and the status line. Entries are provider entries per
 [billing-state.md](billing-state.md), requested from the refresh layer per
 [refresh.md](refresh.md), Section 3.
 
-## 1. `/purse` command
+## 1. `/purse` command {#purse-command}
 
 Registered through `pi.registerCommand` as `purse`, description
 `Show billing state: /purse [all] [refresh] [provider ...]`.
@@ -40,7 +40,7 @@ Registered through `pi.registerCommand` as `purse`, description
 - With a report of no lines, nothing is shown in either mode.
 - Without a UI: the refresh runs; nothing is shown.
 
-## 2. Billing report
+## 2. Billing report {#billing-report}
 
 The full view shows every selected provider with every entry of its `models`; the guided view
 is as [Section 1](#1-purse-command) states. Providers are in ascending order of UTF-16 code
@@ -72,7 +72,7 @@ units; per provider, lines in this order:
   them, is cut at that width without an ellipsis.
 - Colors, column widths, and spacing are not normative.
 
-## 3. Status line
+## 3. Status line {#status-line}
 
 Active when `statusLine` is `true` ([config-file.md](config-file.md)) and the context's mode is
 `tui` or `rpc` with a UI; in `rpc` mode the client shows the status. The current model is the model of the live context (`ctx.model`), or for
@@ -115,12 +115,12 @@ status line is not active, and on `session_shutdown`. Rendering uses the live co
 
 While the status line is not active, no event requests a refresh.
 
-## 4. Normative references
+## 4. Normative references {#references}
 
 - [Unicode] The Unicode Standard, Version 15.0, clause 4.5 (general category): the characters
   removed from rendered text in Section 2.
 
-## 5. Specification gaps
+## 5. Specification gaps {#gaps}
 
 - `decision`: whether guided models come from a versioned source instead of the text of
   another extension's message.

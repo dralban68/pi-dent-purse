@@ -4,7 +4,7 @@ This document specifies when pi-dent-purse runs adapters, how their results are 
 failures back off. Adapter behavior is owned by [adapter-contract.md](adapter-contract.md); the
 entry shape by [billing-state.md](billing-state.md).
 
-## 1. Live context and host data
+## 1. Live context and host data {#live-context}
 
 - The live context is the context of the latest `session_start` event or `/purse` command
   handler; `session_shutdown` clears it. Without a live context no refresh starts.
@@ -33,7 +33,7 @@ entry shape by [billing-state.md](billing-state.md).
 > a new `pi` and a new bus, without loading the module again, so this state lives outside the
 > factory call; events of the boot window go to the latest bus.
 
-## 2. Cache
+## 2. Cache {#cache}
 
 A cache entry exists per provider served by an adapter and holds:
 
@@ -55,7 +55,7 @@ A cache entry exists per provider served by an adapter and holds:
   render time ([billing-state.md](billing-state.md), Section 2); `models` and prices MUST NOT be
   cached, nor are severities other than adapter-spec overrides.
 
-## 3. Refresh
+## 3. Refresh {#refresh}
 
 A refresh runs the provider's adapter once and updates the cache entry.
 
@@ -114,6 +114,6 @@ A refresh is requested in a mode:
 - Every completed refresh emits `purse:changed:v1` ([query-protocol.md](query-protocol.md),
   Section 5) for its provider.
 
-## 4. Specification gaps
+## 4. Specification gaps {#gaps}
 
 - `decision`: whether captures are shared between concurrent pi processes.

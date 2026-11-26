@@ -5,7 +5,7 @@ and the security envelope around credentials, requests, and commands. Each
 `adapter-<provider>.md` spec supplies the constants and mapping for one provider. Results feed
 the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](billing-state.md).
 
-## 1. Adapters
+## 1. Adapters {#adapters}
 
 | Adapter                                            | Provider       |
 | -------------------------------------------------- | -------------- |
@@ -31,7 +31,7 @@ no inventory model. Each adapter spec fixes:
 | body cap            | Maximum bytes (1 KiB = 1024 bytes) of one 2xx body, per endpoint where stated; the request's `bodyCap`. |
 | exposed facets      | Facets the adapter reports; the others are always `not-exposed`.                                        |
 
-## 2. Boundary
+## 2. Boundary {#boundary}
 
 An adapter is an object holding its constants (Section 1) — `id`, `providerOrigin`,
 `hostAllowlist`, `exposedFacets`, `freshnessSeconds`, and for a tool provider
@@ -90,14 +90,14 @@ is the order in which the adapter called `transport` or `commandRunner`.
 recorded outcomes for `transport` and `commandRunner`, an adapter MUST run without network or
 commands.
 
-### 2.1 Inventory model
+### 2.1 Inventory model {#inventory-model}
 
 An inventory model is `{ id, baseUrl, cost }`, with `cost` `{ input, output, cacheRead,
 cacheWrite, tiers? }` and each tier `{ inputTokensAbove, input, output, cacheRead, cacheWrite }`,
 every rate a finite number in USD per million tokens, as the host's model registry gives them.
 The same shape serves price derivation ([prices.md](prices.md), Section 2).
 
-## 3. Credentials and checks
+## 3. Credentials and checks {#credentials}
 
 - Credentials come only from the model registry of the live context: `apiKey` and `baseUrl`
   from `getProviderAuth(<provider>)` (`auth.apiKey`, `auth.baseUrl`); `oauth` is
@@ -128,7 +128,7 @@ The same shape serves price derivation ([prices.md](prices.md), Section 2).
 > Note (non-normative): a present `baseUrl` is where the host sends every request of the
 > provider, so the inventory's own base URLs do not matter then.
 
-## 4. Transport
+## 4. Transport {#transport}
 
 The transport is created for one adapter with its host allowlist. It MUST, for every request:
 
@@ -156,7 +156,7 @@ balance. Response bodies are parsed as JSON (failure → `bad-response`); only f
 spec names are read; other keys are ignored. Response text and headers other than
 `retry-after` MUST NOT leave the adapter.
 
-## 5. Command runner
+## 5. Command runner {#command-runner}
 
 The command runner MUST run every command through the host exec API (`pi.exec`), without a
 shell, in the user's home directory. It MUST fail a command whose output exceeded `outputCap`
@@ -166,6 +166,6 @@ because `signal` aborted with `deadline`; and a host exec call that throws with 
 `ENOENT` in `stderr`. An adapter MUST use `stderr` only for the classification its spec states
 and MUST NOT let it leave the adapter.
 
-## 6. Specification gaps
+## 6. Specification gaps {#gaps}
 
 None.
