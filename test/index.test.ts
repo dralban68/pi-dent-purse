@@ -303,7 +303,7 @@ test("a refresh emits purse:changed:v1 and the status line re-renders", async ()
   pi.fire("session_start", { reason: "startup" }, ctx);
   const rendered = ctx.statuses.length;
   const changed = () => pi.emitted.filter((item) => item.channel === CHANGED_CHANNEL);
-  // refresh.md Section 1: one notification at session_start names every known provider.
+  // specs/refresh.md#live-context: one notification at session_start names every known provider.
   assert.equal(changed().length, 1);
   const ready = changed()[0]?.data as { protocol: number; providers: string[] };
   assert.equal(ready.protocol, 1);

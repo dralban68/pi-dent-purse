@@ -9,22 +9,21 @@ entry shape by [billing-state.md](billing-state.md).
 - The live context is the context of the latest `session_start` event or `/purse` command
   handler; `session_shutdown` clears it. Without a live context no refresh starts.
 - Each `session_start`, once the live context is set and the configuration is read, emits one
-  `purse:changed:v1` ([query-protocol.md](query-protocol.md), Section 5) naming every known
+  `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) naming every known
   provider, possibly none.
 - From the live context pi-dent-purse reads, at each use: the inventory, which is
   `modelRegistry.getAll()` mapped to inventory models
-  ([adapter-contract.md](adapter-contract.md), Section 2.1); the providers of
+  ([adapter-contract.md, inventory model](adapter-contract.md#inventory-model)); the providers of
   `modelRegistry.getAvailable()`; and a provider's credentials per
-  [adapter-contract.md](adapter-contract.md), Section 3. Without a live context the inventory
+  [adapter-contract.md, credentials and checks](adapter-contract.md#credentials). Without a live context the inventory
   is empty and there are no known providers.
 - The known providers are the providers of `modelRegistry.getAvailable()` plus every free
   provider with an inventory model plus every tool provider
-  ([adapter-contract.md](adapter-contract.md), Section 1) whose credential variable is set to a
+  ([adapter-contract.md, adapters](adapter-contract.md#adapters)) whose credential variable is set to a
   non-empty value, read at each use, without duplicates, in ascending order of UTF-16 code
   units.
-- The cache (Section 2), one store per adapter ([adapter-contract.md](adapter-contract.md),
-  Section 2), and one header observation per provider
-  ([adapter-anthropic.md](adapter-anthropic.md), Section 4) exist once per boot window: they are
+- The cache ([cache](#cache)), one store per adapter ([adapter-contract.md, boundary](adapter-contract.md#boundary)), and one header observation per provider
+  ([adapter-anthropic.md, header observations](adapter-anthropic.md#header-observations)) exist once per boot window: they are
   created empty at its first `session_start`, survive session replacement (`session_shutdown`
   with reason `new`, `resume`, or `fork`), and are discarded on `session_shutdown` with reason
   `reload` or `quit`.
@@ -52,7 +51,7 @@ A cache entry exists per provider served by an adapter and holds:
   recorded after last start.
 - The serving age is `max(3600 seconds, freshness period)`.
 - Provider entries are derived from the cache entry, configuration, and inventory at reply or
-  render time ([billing-state.md](billing-state.md), Section 2); `models` and prices MUST NOT be
+  render time ([billing-state.md, status](billing-state.md#status)); `models` and prices MUST NOT be
   cached, nor are severities other than adapter-spec overrides.
 
 ## 3. Refresh {#refresh}
@@ -86,9 +85,9 @@ A refresh is requested in a mode:
   suppression.
 - Start: a started refresh sets last start. With `PURSE_OFFLINE` it then fails at once with
   `offline`. Otherwise it resolves the credentials and runs the checks of
-  [adapter-contract.md](adapter-contract.md), Section 3 (a check failing, or credential
+  [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) (a check failing, or credential
   resolution throwing, is the refresh's failure with that reason, or `internal`), then calls
-  `run` with the dependencies of [adapter-contract.md](adapter-contract.md), Section 2.
+  `run` with the dependencies of [adapter-contract.md, boundary](adapter-contract.md#boundary).
 - Deadline: a refresh MUST settle within 15 seconds of its start, credential resolution
   included; on expiry the adapter's signal aborts and the refresh fails with `deadline`. A
   result arriving later is ignored.
@@ -111,8 +110,7 @@ A refresh is requested in a mode:
 
 - Every success clears the recorded failure; a success without capture reason also clears the
   failure count and backoff end.
-- Every completed refresh emits `purse:changed:v1` ([query-protocol.md](query-protocol.md),
-  Section 5) for its provider.
+- Every completed refresh emits `purse:changed:v1` ([query-protocol.md, change notification](query-protocol.md#change-notification)) for its provider.
 
 ## 4. Specification gaps {#gaps}
 

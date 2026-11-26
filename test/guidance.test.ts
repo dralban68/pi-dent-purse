@@ -1,5 +1,5 @@
 /**
- * Guided models per specs/user-interface.md Section 1: the parser reads a model guidance
+ * Guided models per specs/user-interface.md#purse-command: the parser reads a model guidance
  * text and the session branch reader takes the latest one. No network, no host, no clock.
  */
 

@@ -4,37 +4,37 @@
  * purse recorded. Shared behavior is owned by specs/adapter-contract.md.
  *
  * The module performs no I/O: the recorded observation and the clock arrive as dependencies
- * (adapter-contract.md Section 2). Percent and severity are derived after this adapter returns
- * (billing-state.md Sections 3 and 5); a window carries the raw vendor values the spec names
- * (adapter-amd.md Section 3).
+ * (specs/adapter-contract.md#boundary). Percent and severity are derived after this adapter returns
+ * (specs/billing-state.md#limit-window, specs/billing-state.md#severity); a window carries the raw vendor values the spec names
+ * (specs/adapter-amd.md#limits).
  */
 
 import type { Adapter, AdapterDependencies } from "../adapter.ts";
 import type { AdapterResult, LimitWindowCapture } from "../state.ts";
 import { headerNumber, lowercaseHeaders } from "./headers.ts";
 
-/** The provider origin and host allowlist (adapter-amd.md Section 1): the adapter contacts none. */
+/** The provider origin and host allowlist (specs/adapter-amd.md#constants): the adapter contacts none. */
 const PROVIDER_ORIGIN = "https://api.tokenlab.amd.com";
 const HOST_ALLOWLIST: readonly string[] = [];
 
-/** The rpm window resets and is as long as this, in milliseconds and seconds (Section 3). */
+/** The rpm window resets and is as long as this, in milliseconds and seconds (specs/adapter-amd.md#limits). */
 const RPM_WINDOW_MS = 60_000;
 const RPM_WINDOW_SECONDS = 60;
 
-/** A window of a header observation that reports its allowance and what is left (Section 2). */
+/** A window of a header observation that reports its allowance and what is left (specs/adapter-amd.md#header-observations). */
 export interface AmdWindowObservation {
   limit: number | null;
   remaining: number | null;
 }
 
-/** The budget window of a header observation (Section 2): USD, with its own usage and reset. */
+/** The budget window of a header observation (specs/adapter-amd.md#header-observations): USD, with its own usage and reset. */
 export interface AmdBudgetObservation extends AmdWindowObservation {
   used: number | null;
   /** Epoch milliseconds; `null` when unobserved. */
   resetsAt: number | null;
 }
 
-/** A header observation (Section 2). */
+/** A header observation (specs/adapter-amd.md#header-observations). */
 export interface AmdObservation {
   /** Epoch milliseconds when recorded. */
   observedAt: number;
@@ -42,7 +42,7 @@ export interface AmdObservation {
   rpm: AmdWindowObservation;
 }
 
-/** The headers a header observation reads (Section 2). */
+/** The headers a header observation reads (specs/adapter-amd.md#header-observations). */
 const OBSERVATION_HEADERS = {
   budgetLimit: "x-ratelimit-limit-user-budget-usd",
   budgetUsed: "x-ratelimit-used-user-budget-usd",
@@ -56,17 +56,17 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether `value` is a number or `null`, as an observed field is (Section 2). */
+/** Whether `value` is a number or `null`, as an observed field is (specs/adapter-amd.md#header-observations). */
 function isNumberOrNull(value: unknown): value is number | null {
   return value === null || typeof value === "number";
 }
 
-/** Whether `value` is a window of an amd header observation (Section 2). */
+/** Whether `value` is a window of an amd header observation (specs/adapter-amd.md#header-observations). */
 function isWindow(value: unknown): value is AmdWindowObservation {
   return isObject(value) && isNumberOrNull(value["limit"]) && isNumberOrNull(value["remaining"]);
 }
 
-/** Whether `value` is the budget window of an amd header observation (Section 2). */
+/** Whether `value` is the budget window of an amd header observation (specs/adapter-amd.md#header-observations). */
 function isBudget(value: unknown): value is AmdBudgetObservation {
   return (
     isWindow(value) &&
@@ -76,7 +76,7 @@ function isBudget(value: unknown): value is AmdBudgetObservation {
   );
 }
 
-/** Whether `value` is an amd header observation this adapter recorded (Section 2). */
+/** Whether `value` is an amd header observation this adapter recorded (specs/adapter-amd.md#header-observations). */
 function isAmdObservation(value: unknown): value is AmdObservation {
   return (
     isObject(value) &&
@@ -87,7 +87,7 @@ function isAmdObservation(value: unknown): value is AmdObservation {
 }
 
 /**
- * The header observation inference-response headers yield (adapter-amd.md Section 2), or
+ * The header observation inference-response headers yield (specs/adapter-amd.md#header-observations), or
  * `undefined` when neither limit header is present. Header names compare case-insensitively;
  * a value that is absent, empty after trimming, or not a finite number is `null`. The caller
  * records it only for responses of provider `amd`.
@@ -116,20 +116,20 @@ export function observeAmdHeaders(
   };
 }
 
-/** The budget window's used: the observed one, else limit − remaining when both are known (Section 3). */
+/** The budget window's used: the observed one, else limit − remaining when both are known (specs/adapter-amd.md#limits). */
 function budgetUsed(budget: AmdBudgetObservation): number | null {
   if (budget.used !== null) return budget.used;
   if (budget.limit === null || budget.remaining === null) return null;
   return budget.limit - budget.remaining;
 }
 
-/** The rpm window's used: limit − remaining when both are known (Section 3). */
+/** The rpm window's used: limit − remaining when both are known (specs/adapter-amd.md#limits). */
 function rpmUsed(rpm: AmdWindowObservation): number | null {
   if (rpm.limit === null || rpm.remaining === null) return null;
   return rpm.limit - rpm.remaining;
 }
 
-/** The observation's windows, budget then rpm; one whose limit is `null` is omitted (Section 3). */
+/** The observation's windows, budget then rpm; one whose limit is `null` is omitted (specs/adapter-amd.md#limits). */
 function observedWindows(observation: AmdObservation): LimitWindowCapture[] {
   const { budget, rpm } = observation;
   const windows: LimitWindowCapture[] = [];
@@ -165,7 +165,7 @@ function observedWindows(observation: AmdObservation): LimitWindowCapture[] {
   return windows;
 }
 
-/** One refresh (adapter-contract.md Section 2, adapter-amd.md Sections 2–3): no I/O. */
+/** One refresh (specs/adapter-contract.md#boundary, specs/adapter-amd.md#header-observations, specs/adapter-amd.md#limits): no I/O. */
 function refresh(deps: AdapterDependencies): AdapterResult {
   const observation = deps.observations.latest();
   if (!isAmdObservation(observation)) {
@@ -184,7 +184,7 @@ function refresh(deps: AdapterDependencies): AdapterResult {
   };
 }
 
-/** The AMD TokenLab adapter (adapter-amd.md Section 1). */
+/** The AMD TokenLab adapter (specs/adapter-amd.md#constants). */
 export const amd: Adapter = {
   id: "amd",
   providerOrigin: PROVIDER_ORIGIN,

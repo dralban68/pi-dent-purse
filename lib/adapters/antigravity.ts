@@ -1,8 +1,7 @@
 /**
  * The Antigravity adapter (specs/adapter-antigravity.md): the Cloud Code Assist quota summary,
  * plan, and credits read with the Google account's OAuth credential. The module performs no
- * I/O; transport, credentials, and clock arrive as dependencies (adapter-contract.md Section
- * 2). `run` never rejects.
+ * I/O; transport, credentials, and clock arrive as dependencies (specs/adapter-contract.md#boundary). `run` never rejects.
  */
 
 import type { Adapter, AdapterDependencies, InventoryModel } from "../adapter.ts";
@@ -15,7 +14,7 @@ import {
   type LimitWindowCapture,
 } from "../state.ts";
 
-/** Provider origin and host allowlist (Section 1). */
+/** Provider origin and host allowlist (specs/adapter-antigravity.md#constants). */
 const PROVIDER_ORIGIN = "https://daily-cloudcode-pa.googleapis.com";
 const HOST_ALLOWLIST: readonly string[] = [
   PROVIDER_ORIGIN,
@@ -23,21 +22,21 @@ const HOST_ALLOWLIST: readonly string[] = [
   "https://cloudcode-pa.googleapis.com",
 ];
 
-/** The usage endpoints (Sections 3–4). */
+/** The usage endpoints (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits). */
 const QUOTA_URL = `${PROVIDER_ORIGIN}/v1internal:retrieveUserQuotaSummary`;
 const ASSIST_URL = `${PROVIDER_ORIGIN}/v1internal:loadCodeAssist`;
 
-/** The verbatim request bodies and user agent (Sections 3–4). */
+/** The verbatim request bodies and user agent (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits). */
 const QUOTA_BODY = "{}";
 const ASSIST_BODY =
   '{"metadata":{"ideType":"ANTIGRAVITY","platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI"}}';
 const USER_AGENT =
   "antigravity/cli/1.5.5 (aidev_client; os_type=linux; arch=amd64; cl=982146307; auth_method=consumer)";
 
-/** Body cap, 1 MiB (Section 1). */
+/** Body cap, 1 MiB (specs/adapter-antigravity.md#constants). */
 const BODY_CAP = 1024 * 1024;
 
-/** The credential the host stores for the provider (Section 2). */
+/** The credential the host stores for the provider (specs/adapter-antigravity.md#authentication). */
 interface AntigravityCredential {
   token: string;
   projectId: string;
@@ -45,7 +44,7 @@ interface AntigravityCredential {
 
 const TOKEN_PATTERN = /^[\x21-\x7e]+$/u;
 
-/** The credential of the `apiKey` blob, or `null` when it is not one (Section 2). */
+/** The credential of the `apiKey` blob, or `null` when it is not one (specs/adapter-antigravity.md#authentication). */
 function parseCredential(apiKey: string): AntigravityCredential | null {
   let parsed: unknown;
   try {
@@ -81,7 +80,7 @@ function arrayAt(object: Record<string, unknown>, key: string): readonly unknown
   return Array.isArray(value) ? value : null;
 }
 
-/** The epoch milliseconds of an RFC 3339 date-time, else `null` (Section 3). */
+/** The epoch milliseconds of an RFC 3339 date-time, else `null` (specs/adapter-antigravity.md#quota-summary). */
 function epochOf(value: unknown): number | null {
   if (typeof value !== "string") return null;
   const ms = Date.parse(value);
@@ -140,7 +139,7 @@ interface GroupScope {
   models: string[] | null;
 }
 
-/** Derives the compact group tag and matching inventory models from `group.displayName` (Section 3). */
+/** Derives the compact group tag and matching inventory models from `group.displayName` (specs/adapter-antigravity.md#quota-summary). */
 function groupScope(
   rawDisplayName: string | null,
   inventory: readonly InventoryModel[],
@@ -167,7 +166,7 @@ function groupScope(
   return { tag, models: matched };
 }
 
-/** Recognizes 5h and 7d durations from a bucket's cleaned display name (Section 3). */
+/** Recognizes 5h and 7d durations from a bucket's cleaned display name (specs/adapter-antigravity.md#quota-summary). */
 function bucketDuration(
   displayName: string | null,
 ): { token: "5h" | "7d"; seconds: number } | null {
@@ -193,7 +192,7 @@ function bucketDuration(
   return null;
 }
 
-/** The quota pools' windows (Section 3). */
+/** The quota pools' windows (specs/adapter-antigravity.md#quota-summary). */
 function quotaWindows(
   body: Record<string, unknown> | null,
   inventory: readonly InventoryModel[],
@@ -210,7 +209,7 @@ function quotaWindows(
       const bucketId = cleanVendorString(stringAt(bucketObject, "bucketId"));
       const displayName = cleanVendorString(stringAt(bucketObject, "displayName"));
       const fraction = finiteNumber(bucketObject["remainingFraction"]);
-      // A fraction outside [0, 1] carries no honest percentage (Section 3).
+      // A fraction outside [0, 1] carries no honest percentage (specs/adapter-antigravity.md#quota-summary).
       if (fraction === null || fraction < 0 || fraction > 1) continue;
       const id = bucketId ?? displayName;
       if (id === null || windows.has(id)) continue;
@@ -238,7 +237,7 @@ function quotaWindows(
   return [...windows.values()];
 }
 
-/** The plan name, first that applies (Section 4). */
+/** The plan name, first that applies (specs/adapter-antigravity.md#plan-and-credits). */
 function planName(body: Record<string, unknown> | null): string | null {
   if (body === null) return null;
   const paid = asRecord(body["paidTier"]);
@@ -252,7 +251,7 @@ function planName(body: Record<string, unknown> | null): string | null {
   return names.find((name) => name !== null) ?? null;
 }
 
-/** The credit windows of the first credits array present (Section 4). */
+/** The credit windows of the first credits array present (specs/adapter-antigravity.md#plan-and-credits). */
 function creditWindows(body: Record<string, unknown> | null): LimitWindowCapture[] {
   if (body === null) return [];
   const paid = asRecord(body["paidTier"]);
@@ -297,7 +296,7 @@ async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<
   if (credential === null) return { reason: "unsupported-auth" };
   const { token } = credential;
 
-  // Sections 3–4: the issue order, quota summary before plan.
+  // specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits: the issue order, quota summary before plan.
   const summary = await post(deps, QUOTA_URL, token, QUOTA_BODY, signal);
   const assist = await post(deps, ASSIST_URL, token, ASSIST_BODY, signal);
   const firstFailure = summary.failure ?? assist.failure;

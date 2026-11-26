@@ -23,38 +23,38 @@ import type {
   ScheduleWindow,
 } from "./state.ts";
 
-/** An inventory model's cost, USD per million tokens (prices.md Section 2). */
+/** An inventory model's cost, USD per million tokens (specs/prices.md#derivation). */
 export type InventoryCost = AdapterInventoryCost;
 
-/** One tier of an inventory cost (prices.md Section 2). */
+/** One tier of an inventory cost (specs/prices.md#derivation). */
 export type InventoryCostTier = NonNullable<InventoryCost["tiers"]>[number];
 
-/** The inventory fields price derivation reads (prices.md Section 2). */
+/** The inventory fields price derivation reads (specs/prices.md#derivation). */
 export type InventoryModel = Pick<AdapterInventoryModel, "id" | "cost">;
 
-/** A provider's `prices.<model id>` rate overrides (config-file.md Section 2). */
+/** A provider's `prices.<model id>` rate overrides (specs/config-file.md#keys). */
 export type RateOverride = RateOverrides;
 
-/** A price schedule without its computed fields (config-file.md Section 2). */
+/** A price schedule without its computed fields (specs/config-file.md#keys). */
 export type ScheduleConfiguration = ScheduleConfig;
 
-/** The provider configuration fields price derivation reads (config-file.md Section 2). */
+/** The provider configuration fields price derivation reads (specs/config-file.md#keys). */
 export type PriceSettings = Pick<ProviderConfig, "free" | "adapter" | "prices" | "schedule">;
 
-/** What one model's price derivation reads (prices.md Section 2). */
+/** What one model's price derivation reads (specs/prices.md#derivation). */
 export interface PriceInput {
   provider: string;
   settings: PriceSettings;
   now: number;
 }
 
-/** What a provider's model prices derivation reads (prices.md Section 2). */
+/** What a provider's model prices derivation reads (specs/prices.md#derivation). */
 export interface ModelPricesInput extends PriceInput {
   models: readonly InventoryModel[];
 }
 
 /**
- * DeepSeek's built-in off-peak discount (adapter-deepseek.md Section 4, prices.md Section 3):
+ * DeepSeek's built-in off-peak discount (specs/adapter-deepseek.md#price-schedule, specs/prices.md#schedule):
  * multiplier 0.5 in UTC on the windows below.
  */
 export const DEEPSEEK_SCHEDULE: ScheduleConfiguration = {
@@ -68,7 +68,7 @@ export const DEEPSEEK_SCHEDULE: ScheduleConfiguration = {
   ],
 };
 
-/** Built-in schedules by adapter id; an adapter spec gives at most one (prices.md Section 2). */
+/** Built-in schedules by adapter id; an adapter spec gives at most one (specs/prices.md#derivation). */
 export const BUILT_IN_SCHEDULES: Readonly<Record<string, ScheduleConfiguration>> = {
   deepseek: DEEPSEEK_SCHEDULE,
 };
@@ -302,7 +302,7 @@ function nextChange(
   return null;
 }
 
-/** Derive a schedule's computed `active` and `changesAt` at `now` (prices.md Section 3). */
+/** Derive a schedule's computed `active` and `changesAt` at `now` (specs/prices.md#schedule). */
 export function computeSchedule(configuration: ScheduleConfiguration, now: number): Schedule {
   const windows: ScheduleWindow[] = configuration.windows.map((window) => ({
     days: [...window.days],
@@ -361,7 +361,7 @@ function derivedSchedule(provider: string, settings: PriceSettings, now: number)
   return configuration === null ? null : computeSchedule(configuration, now);
 }
 
-/** One model's price: free, inventory cost, rate overrides, then the schedule (Section 2). */
+/** One model's price: free, inventory cost, rate overrides, then the schedule (specs/prices.md#derivation). */
 function priceFor(
   model: InventoryModel,
   settings: PriceSettings,
@@ -406,7 +406,7 @@ function priceFor(
   return { rates, tiers, source, schedule };
 }
 
-/** Derive one inventory model's price (prices.md Section 2). */
+/** Derive one inventory model's price (specs/prices.md#derivation). */
 export function derivePrice(model: InventoryModel, input: PriceInput): Price {
   return priceFor(
     model,
@@ -415,7 +415,7 @@ export function derivePrice(model: InventoryModel, input: PriceInput): Price {
   );
 }
 
-/** Derive the prices of a provider's inventory models, in inventory order (prices.md Section 2). */
+/** Derive the prices of a provider's inventory models, in inventory order (specs/prices.md#derivation). */
 export function deriveModelPrices(input: ModelPricesInput): ModelPrice[] {
   const schedule = derivedSchedule(input.provider, input.settings, input.now);
   return input.models.map((model) => ({

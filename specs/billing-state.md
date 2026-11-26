@@ -9,20 +9,20 @@ are made and cached is owned by [refresh.md](refresh.md); prices by [prices.md](
 
 A provider entry is a JSON-compatible object:
 
-| Field        | Type                                   | Contract                                                                                                                                                                                                                                                                          |
-| ------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `provider`   | string                                 | The provider id.                                                                                                                                                                                                                                                                  |
-| `status`     | Status                                 | Section 2.                                                                                                                                                                                                                                                                        |
-| `reason`     | ReasonCode \| `null`                   | Section 6. First that applies: the recorded failure's reason; the served capture's capture reason ([refresh.md](refresh.md)); for `partial`, the reason of the first `unavailable` exposed facet in the order `limits`, `balance`, `plan`; as Section 2 states; otherwise `null`. |
-| `adapter`    | string \| `null`                       | Section 2.                                                                                                                                                                                                                                                                        |
-| `capturedAt` | number \| `null`                       | Epoch milliseconds of the served capture; `null` without one.                                                                                                                                                                                                                     |
-| `freshUntil` | number \| `null`                       | `capturedAt` plus the freshness period; `null` without a capture.                                                                                                                                                                                                                 |
-| `stale`      | boolean                                | `true` when a capture is served at or after `freshUntil`.                                                                                                                                                                                                                         |
-| `severity`   | Severity                               | Provider severity (Section 5).                                                                                                                                                                                                                                                    |
-| `plan`       | Facet\<string>                         | The plan name.                                                                                                                                                                                                                                                                    |
-| `balance`    | Facet\<Balance[]>                      | Section 4.                                                                                                                                                                                                                                                                        |
-| `limits`     | Facet\<LimitWindow[]>                  | Section 3.                                                                                                                                                                                                                                                                        |
-| `models`     | Record\<string, `{ price, severity }`> | Keyed by inventory model id of the provider: `price` per [prices.md](prices.md), `severity` per Section 5.                                                                                                                                                                        |
+| Field        | Type                                   | Contract                                                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider`   | string                                 | The provider id.                                                                                                                                                                                                                                                                                              |
+| `status`     | Status                                 | [status](#status).                                                                                                                                                                                                                                                                                            |
+| `reason`     | ReasonCode \| `null`                   | [reason codes](#reason-codes). First that applies: the recorded failure's reason; the served capture's capture reason ([refresh.md](refresh.md)); for `partial`, the reason of the first `unavailable` exposed facet in the order `limits`, `balance`, `plan`; as [status](#status) states; otherwise `null`. |
+| `adapter`    | string \| `null`                       | [status](#status).                                                                                                                                                                                                                                                                                            |
+| `capturedAt` | number \| `null`                       | Epoch milliseconds of the served capture; `null` without one.                                                                                                                                                                                                                                                 |
+| `freshUntil` | number \| `null`                       | `capturedAt` plus the freshness period; `null` without a capture.                                                                                                                                                                                                                                             |
+| `stale`      | boolean                                | `true` when a capture is served at or after `freshUntil`.                                                                                                                                                                                                                                                     |
+| `severity`   | Severity                               | Provider severity ([severity](#severity)).                                                                                                                                                                                                                                                                    |
+| `plan`       | Facet\<string>                         | The plan name.                                                                                                                                                                                                                                                                                                |
+| `balance`    | Facet\<Balance[]>                      | [balance](#balance).                                                                                                                                                                                                                                                                                          |
+| `limits`     | Facet\<LimitWindow[]>                  | [limit window](#limit-window).                                                                                                                                                                                                                                                                                |
+| `models`     | Record\<string, `{ price, severity }`> | Keyed by inventory model id of the provider: `price` per [prices.md](prices.md), `severity` per [severity](#severity).                                                                                                                                                                                        |
 
 A facet is `plan`, `balance`, or `limits`. A facet value is exactly one of:
 
@@ -39,18 +39,18 @@ A facet is `plan`, `balance`, or `limits`. A facet value is exactly one of:
 
 The status is the first row whose condition holds:
 
-| `status`           | Condition                                                                                                               | Facets                                                  | `models`         |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------- |
-| `unknown-provider` | The provider has no inventory model and is not a tool provider ([adapter-contract.md](adapter-contract.md), Section 1). | All `not-exposed`.                                      | `{}`             |
-| `free`             | The provider is a free provider ([config-file.md](config-file.md)).                                                     | All `not-exposed`.                                      | Inventory models |
-| `no-adapter`       | The provider has no adapter, or configuration disables it.                                                              | All `not-exposed`.                                      | Inventory models |
-| `ok`               | A capture is served and no exposed facet is `unavailable`.                                                              | From the capture.                                       | Inventory models |
-| `partial`          | A capture is served and an exposed facet is `unavailable`.                                                              | From the capture.                                       | Inventory models |
-| `unavailable`      | A failure is recorded ([refresh.md](refresh.md), Section 2).                                                            | Exposed facets `unavailable` with the entry's `reason`. | Inventory models |
-| `not-collected`    | Otherwise.                                                                                                              | Exposed facets `unavailable` with `not-collected`.      | Inventory models |
+| `status`           | Condition                                                                                                                       | Facets                                                  | `models`         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------- |
+| `unknown-provider` | The provider has no inventory model and is not a tool provider ([adapter-contract.md, adapters](adapter-contract.md#adapters)). | All `not-exposed`.                                      | `{}`             |
+| `free`             | The provider is a free provider ([config-file.md](config-file.md)).                                                             | All `not-exposed`.                                      | Inventory models |
+| `no-adapter`       | The provider has no adapter, or configuration disables it.                                                                      | All `not-exposed`.                                      | Inventory models |
+| `ok`               | A capture is served and no exposed facet is `unavailable`.                                                                      | From the capture.                                       | Inventory models |
+| `partial`          | A capture is served and an exposed facet is `unavailable`.                                                                      | From the capture.                                       | Inventory models |
+| `unavailable`      | A failure is recorded ([refresh.md, cache](refresh.md#cache)).                                                                  | Exposed facets `unavailable` with the entry's `reason`. | Inventory models |
+| `not-collected`    | Otherwise.                                                                                                                      | Exposed facets `unavailable` with `not-collected`.      | Inventory models |
 
 A capture is served when the cache entry holds one whose age (`now − capturedAt`) is less than
-the serving age ([refresh.md](refresh.md), Section 2). An exposed facet that the served
+the serving age ([refresh.md, cache](refresh.md#cache)). An exposed facet that the served
 capture lacks, or holds as `not-exposed`, is `unavailable` with `internal`; a capture's facet
 that is not exposed is ignored. For `unknown-provider`, `free`, and `no-adapter`,
 `reason`, `adapter`, `capturedAt`, and `freshUntil` are `null` and `stale` is `false`; otherwise
@@ -71,7 +71,7 @@ that is not exposed is ignored. For `unknown-provider`, `free`, and `no-adapter`
 | `models`        | string[] \| `null` | Model ids the window applies to; `null` for the whole provider. An id need not be an inventory model id. |
 | `currency`      | string?            | Present only when `unit` is `currency`: an uppercase [ISO 4217] code.                                    |
 | `source`        | Source             | How the window was obtained.                                                                             |
-| `severity`      | Severity           | Section 5.                                                                                               |
+| `severity`      | Severity           | [severity](#severity).                                                                                   |
 
 | Unit                  | Meaning                                                    |
 | --------------------- | ---------------------------------------------------------- |
@@ -107,7 +107,7 @@ first rule that applies:
 | `currency`        | string   | Uppercase [ISO 4217] code.                                                                  |
 | `currencyAssumed` | boolean  | `true` when the vendor reports no currency and the adapter spec assigns it.                 |
 | `gatesUsage`      | boolean  | `true` when an exhausted balance stops requests to the provider; fixed by the adapter spec. |
-| `severity`        | Severity | Section 5.                                                                                  |
+| `severity`        | Severity | [severity](#severity).                                                                      |
 
 An adapter MUST NOT sum amounts across currencies; one item per currency.
 
@@ -119,11 +119,11 @@ percentages ([config-file.md](config-file.md)).
 
 - An adapter-spec override is the severity an adapter captures on a limit window or balance
   item; every other severity is derived at the derivation time.
-- Limit window: past its reset (Section 3) → `unknown`; else an adapter-spec override applies;
+- Limit window: past its reset ([limit window](#limit-window)) → `unknown`; else an adapter-spec override applies;
   else `percent` `null` → `unknown`;
   `percent` ≥ 100 → `exhausted`; ≥ critical → `critical`; ≥ low → `low`; else `ok`.
 - Balance item: an adapter-spec override applies first; else `amount` ≤ 0 → `exhausted`;
-  `amount` below the provider's `lowBalance` ([config-file.md](config-file.md), Section 2), in
+  `amount` below the provider's `lowBalance` ([config-file.md, keys](config-file.md#keys)), in
   the item's own currency → `low`; else `ok`. Without `lowBalance`, no item is `low`.
 - Provider severity: the gravest severity among limit windows with `models` `null` and balance
   items with `gatesUsage` `true`, ignoring `unknown`; `unknown` when none remains. A `free`
@@ -173,9 +173,9 @@ percentages ([config-file.md](config-file.md)).
 ## 8. Normative references {#references}
 
 - [ISO 4217] ISO 4217:2015 Codes for the representation of currencies, alphabetic codes: the
-  `currency` fields of Sections 3 and 4.
+  `currency` fields of [limit window](#limit-window), [balance](#balance).
 - [Unicode] The Unicode Standard, Version 15.0, clause 3.4 (code points) and clause 4.5
-  (general category): vendor string cleaning in Section 7.
+  (general category): vendor string cleaning in [content restrictions](#content-restrictions).
 
 ## 9. Specification gaps {#gaps}
 

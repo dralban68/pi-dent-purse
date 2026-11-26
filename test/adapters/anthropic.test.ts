@@ -157,7 +157,7 @@ function window(
   };
 }
 
-test("exposes the spec's constants (adapter-anthropic.md Section 1)", () => {
+test("exposes the spec's constants (specs/adapter-anthropic.md#constants)", () => {
   assert.equal(anthropic.id, "anthropic");
   assert.equal(anthropic.providerOrigin, "https://api.anthropic.com");
   assert.deepEqual(anthropic.hostAllowlist, ["https://api.anthropic.com"]);
@@ -165,7 +165,7 @@ test("exposes the spec's constants (adapter-anthropic.md Section 1)", () => {
   assert.equal(anthropic.freshnessSeconds, 120);
 });
 
-test("requests the usage endpoint once with the OAuth headers (Section 3)", async () => {
+test("requests the usage endpoint once with the OAuth headers (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({ outcomes: [ok("{}")] });
 
   await harnessed.run();
@@ -183,7 +183,7 @@ test("requests the usage endpoint once with the OAuth headers (Section 3)", asyn
   assert.equal(harnessed.commands.length, 0);
 });
 
-test("maps the provider-wide windows and each separately measured model group (Section 3)", async () => {
+test("maps the provider-wide windows and each separately measured model group (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({ outcomes: [ok(await fixture("usage-subscription.json"))] });
 
   const result = await harnessed.run();
@@ -202,7 +202,7 @@ test("maps the provider-wide windows and each separately measured model group (S
   });
 });
 
-test("maps a separately measured weekly window from limits (Section 3.1)", async () => {
+test("maps a separately measured weekly window from limits (specs/adapter-anthropic.md#scoped-windows)", async () => {
   const harnessed = harness({ outcomes: [ok(await fixture("usage-scoped-limits.json"))] });
 
   const result = await harnessed.run();
@@ -229,7 +229,7 @@ test("maps a separately measured weekly window from limits (Section 3.1)", async
   });
 });
 
-test("a limits element yields no window without a scope model display name (Section 3.1)", async () => {
+test("a limits element yields no window without a scope model display name (specs/adapter-anthropic.md#scoped-windows)", async () => {
   const harnessed = harness({
     outcomes: [
       json({
@@ -252,7 +252,7 @@ test("a limits element yields no window without a scope model display name (Sect
   });
 });
 
-test("only the first limits element of a model group counts, and names compare lowercased (Section 3.1)", async () => {
+test("only the first limits element of a model group counts, and names compare lowercased (specs/adapter-anthropic.md#scoped-windows)", async () => {
   const harnessed = harness({
     outcomes: [
       json({
@@ -285,7 +285,7 @@ test("only the first limits element of a model group counts, and names compare l
   });
 });
 
-test("a null or absent scoped window yields no window (Section 3)", async () => {
+test("a null or absent scoped window yields no window (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({ outcomes: [ok(await fixture("usage-scoped-null.json"))] });
 
   const result = await harnessed.run();
@@ -309,7 +309,7 @@ test("a null or absent scoped window yields no window (Section 3)", async () => 
   });
 });
 
-test("a scoped window with an empty model list yields no window (Section 3.1)", async () => {
+test("a scoped window with an empty model list yields no window (specs/adapter-anthropic.md#scoped-windows)", async () => {
   const harnessed = harness({
     inventory: [model(HAIKU_ID)],
     outcomes: [ok(await fixture("usage-subscription.json"))],
@@ -330,7 +330,7 @@ test("a scoped window with an empty model list yields no window (Section 3.1)", 
   });
 });
 
-test("a first element of a model group with no inventory model blocks later ones (Section 3.1)", async () => {
+test("a first element of a model group with no inventory model blocks later ones (specs/adapter-anthropic.md#scoped-windows)", async () => {
   const harnessed = harness({
     inventory: [model(HAIKU_ID)],
     outcomes: [
@@ -363,7 +363,7 @@ test("no five_hour or seven_day window is an unavailable limits facet, not a fai
   });
 });
 
-test("non-numeric utilization and unparsable resets_at are null (Section 3)", async () => {
+test("non-numeric utilization and unparsable resets_at are null (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     outcomes: [
       json({
@@ -388,21 +388,21 @@ test("non-numeric utilization and unparsable resets_at are null (Section 3)", as
   });
 });
 
-test("no credentials is a whole failure and sends nothing (Section 2)", async () => {
+test("no credentials is a whole failure and sends nothing (specs/adapter-anthropic.md#authentication)", async () => {
   const harnessed = harness({ credentials: [undefined] });
 
   assert.deepEqual(await harnessed.run(), { reason: "no-credentials" });
   assert.equal(harnessed.requests.length, 0);
 });
 
-test("a non-OAuth credential is unsupported-auth, and sends nothing (Section 2)", async () => {
+test("a non-OAuth credential is unsupported-auth, and sends nothing (specs/adapter-anthropic.md#authentication)", async () => {
   const harnessed = harness({ credentials: [{ apiKey: "token-1", oauth: false }] });
 
   assert.deepEqual(await harnessed.run(), { reason: "unsupported-auth" });
   assert.equal(harnessed.requests.length, 0);
 });
 
-test("http-401 resolves credentials once and repeats with a differing token (Section 3)", async () => {
+test("http-401 resolves credentials once and repeats with a differing token (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     credentials: [
       { apiKey: "token-1", oauth: true },
@@ -423,14 +423,14 @@ test("http-401 resolves credentials once and repeats with a differing token (Sec
   });
 });
 
-test("a repeated identical token is not retried and the failure stands (Section 3)", async () => {
+test("a repeated identical token is not retried and the failure stands (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({ outcomes: [failed("http-401")] });
 
   assert.deepEqual(await harnessed.run(), { reason: "http-401" });
   assert.equal(harnessed.requests.length, 1);
 });
 
-test("absent renewed credentials leave the http-401 standing (Section 3)", async () => {
+test("absent renewed credentials leave the http-401 standing (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     credentials: [OAUTH, undefined],
     outcomes: [failed("http-401")],
@@ -440,7 +440,7 @@ test("absent renewed credentials leave the http-401 standing (Section 3)", async
   assert.equal(harnessed.requests.length, 1);
 });
 
-test("a failing repeat leaves the http-401 standing (Section 3)", async () => {
+test("a failing repeat leaves the http-401 standing (specs/adapter-anthropic.md#usage-request)", async () => {
   for (const outcome of [failed("http-403"), failed("http-429", 12), failed("network")]) {
     const harnessed = harness({
       credentials: [
@@ -455,7 +455,7 @@ test("a failing repeat leaves the http-401 standing (Section 3)", async () => {
   }
 });
 
-test("a repeat with an unparsable body leaves the http-401 standing (Section 3)", async () => {
+test("a repeat with an unparsable body leaves the http-401 standing (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     credentials: [
       { apiKey: "token-1", oauth: true },
@@ -468,7 +468,7 @@ test("a repeat with an unparsable body leaves the http-401 standing (Section 3)"
   assert.equal(harnessed.requests.length, 2);
 });
 
-test("a 401 is retried at most once (Section 3)", async () => {
+test("a 401 is retried at most once (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     credentials: [
       { apiKey: "token-1", oauth: true },
@@ -482,7 +482,7 @@ test("a 401 is retried at most once (Section 3)", async () => {
   assert.equal(harnessed.requests.length, 2);
 });
 
-test("other request failures are whole failures without a retry (Section 3)", async () => {
+test("other request failures are whole failures without a retry (specs/adapter-anthropic.md#usage-request)", async () => {
   const cases: readonly (readonly [TransportOutcome, AdapterResult])[] = [
     [failed("http-403"), { reason: "http-403" }],
     [failed("http-429", 42), { reason: "http-429", retryAfter: 42 }],
@@ -502,7 +502,7 @@ test("other request failures are whole failures without a retry (Section 3)", as
   }
 });
 
-test("a body that is not a JSON object is bad-response (Section 4)", async () => {
+test("a body that is not a JSON object is bad-response (specs/adapter-anthropic.md#header-observations)", async () => {
   const bodies = [
     await fixture("usage-html-error.html"),
     await fixture("usage-empty.txt"),
@@ -521,7 +521,7 @@ test("a body that is not a JSON object is bad-response (Section 4)", async () =>
   }
 });
 
-test("a throwing transport is an internal failure (Section 2)", async () => {
+test("a throwing transport is an internal failure (specs/adapter-anthropic.md#authentication)", async () => {
   const harnessed = harness({ outcomes: [new Error("transport bug")] });
 
   assert.deepEqual(await harnessed.run(), { reason: "internal" });
@@ -536,7 +536,7 @@ function observation(
   return { observedAt, fiveHour, weekly };
 }
 
-test("a failed request falls back to a header observation younger than 3600 s (Section 4)", async () => {
+test("a failed request falls back to a header observation younger than 3600 s (specs/adapter-anthropic.md#header-observations)", async () => {
   const observed = observation(
     NOW - 1000,
     { percent: 42.5, resetsAt: FIVE_HOUR_RESET },
@@ -563,7 +563,7 @@ test("a failed request falls back to a header observation younger than 3600 s (S
   });
 });
 
-test("the fallback accepts an observation 3599999 ms old (Section 4)", async () => {
+test("the fallback accepts an observation 3599999 ms old (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     outcomes: [failed("network")],
     observation: observation(
@@ -591,7 +591,7 @@ test("the fallback accepts an observation 3599999 ms old (Section 4)", async () 
   });
 });
 
-test("the fallback rejects an observation exactly 3600 s old (Section 4)", async () => {
+test("the fallback rejects an observation exactly 3600 s old (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     outcomes: [failed("network")],
     observation: observation(
@@ -604,7 +604,7 @@ test("the fallback rejects an observation exactly 3600 s old (Section 4)", async
   assert.deepEqual(await harnessed.run(), { reason: "network" });
 });
 
-test("the fallback covers a bad-response failure too (Section 4)", async () => {
+test("the fallback covers a bad-response failure too (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     outcomes: [ok(await fixture("usage-html-error.html"))],
     observation: observation(
@@ -632,7 +632,7 @@ test("the fallback covers a bad-response failure too (Section 4)", async () => {
   });
 });
 
-test("the fallback reports the standing http-401 failure (Section 4)", async () => {
+test("the fallback reports the standing http-401 failure (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     outcomes: [failed("http-401")],
     observation: observation(
@@ -660,7 +660,7 @@ test("the fallback reports the standing http-401 failure (Section 4)", async () 
   });
 });
 
-test("an internal failure stands even with a fresh observation (Section 4)", async () => {
+test("an internal failure stands even with a fresh observation (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     outcomes: [failed("internal")],
     observation: observation(
@@ -673,13 +673,13 @@ test("an internal failure stands even with a fresh observation (Section 4)", asy
   assert.deepEqual(await harnessed.run(), { reason: "internal" });
 });
 
-test("without an observation the failure stands as the whole result (Section 4)", async () => {
+test("without an observation the failure stands as the whole result (specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({ outcomes: [failed("http-error")] });
 
   assert.deepEqual(await harnessed.run(), { reason: "http-error" });
 });
 
-test("credential failures do not use the fallback (Sections 2–3)", async () => {
+test("credential failures do not use the fallback (specs/adapter-anthropic.md#authentication, specs/adapter-anthropic.md#usage-request)", async () => {
   const observed = observation(
     NOW - 500,
     { percent: 5, resetsAt: null },
@@ -699,7 +699,7 @@ test("credential failures do not use the fallback (Sections 2–3)", async () =>
   }
 });
 
-test("the fallback after a failed repeat counts both requests (Sections 3–4)", async () => {
+test("the fallback after a failed repeat counts both requests (specs/adapter-anthropic.md#usage-request, specs/adapter-anthropic.md#header-observations)", async () => {
   const harnessed = harness({
     credentials: [
       { apiKey: "token-1", oauth: true },
@@ -732,7 +732,7 @@ test("the fallback after a failed repeat counts both requests (Sections 3–4)",
   });
 });
 
-test("a successful endpoint response never carries capturedAt or captureReason (Section 3)", async () => {
+test("a successful endpoint response never carries capturedAt or captureReason (specs/adapter-anthropic.md#usage-request)", async () => {
   const harnessed = harness({
     outcomes: [json({ five_hour: { utilization: 3 } })],
     observation: observation(
@@ -753,7 +753,7 @@ test("a successful endpoint response never carries capturedAt or captureReason (
   assert.equal("captureReason" in result, false);
 });
 
-test("observeHeaders reads the four unified headers (Section 4)", () => {
+test("observeHeaders reads the four unified headers (specs/adapter-anthropic.md#header-observations)", () => {
   assert.deepEqual(
     observeHeaders(
       {
@@ -773,7 +773,7 @@ test("observeHeaders reads the four unified headers (Section 4)", () => {
   );
 });
 
-test("observeHeaders needs a utilization header (Section 4)", () => {
+test("observeHeaders needs a utilization header (specs/adapter-anthropic.md#header-observations)", () => {
   assert.equal(
     observeHeaders({ "anthropic-ratelimit-unified-5h-reset": "1794357600" }, NOW),
     undefined,

@@ -11,14 +11,14 @@ import type { Refresher, RequestOptions, RefreshMode, Timers } from "./refresh.t
 import type { GuidedModel } from "./guidance.ts";
 import type { BalanceItem, Facet, LimitWindow, Price, ProviderEntry } from "./state.ts";
 
-/** The command registered with the host (user-interface.md Section 1). */
+/** The command registered with the host (specs/user-interface.md#purse-command). */
 export const PURSE_COMMAND_NAME = "purse";
-/** The command description (user-interface.md Section 1). */
+/** The command description (specs/user-interface.md#purse-command). */
 export const PURSE_COMMAND_DESCRIPTION =
   "Show billing state: /purse [all] [refresh] [provider ...]";
-/** The status key used with `ctx.ui.setStatus` (user-interface.md Section 3). */
+/** The status key used with `ctx.ui.setStatus` (specs/user-interface.md#status-line). */
 export const PURSE_STATUS_KEY = "purse";
-/** The custom type of the report message (user-interface.md Section 1). */
+/** The custom type of the report message (specs/user-interface.md#purse-command). */
 export const PURSE_MESSAGE_TYPE = "purse";
 
 /** An argument token that selects a bypassing refresh. */
@@ -113,7 +113,7 @@ export function formatDuration(milliseconds: number): string {
 /**
  * A time left as up to two of its whole days, hours and minutes, each from the
  * remainder of the larger ones, e.g. `3d5h`, `2h14m`, `45m`; under a minute,
- * or at or below zero, `<1m` (user-interface.md Section 3).
+ * or at or below zero, `<1m` (specs/user-interface.md#status-line).
  */
 export function formatTimeLeft(milliseconds: number): string {
   if (!Number.isFinite(milliseconds)) return UNKNOWN_TEXT;
@@ -152,7 +152,7 @@ function unitText(window: LimitWindow): string {
 }
 
 // ---------------------------------------------------------------------------
-// Billing report (user-interface.md Section 2)
+// Billing report (specs/user-interface.md#billing-report)
 // ---------------------------------------------------------------------------
 
 /** Options for {@link renderProviderEntry}. */
@@ -185,7 +185,7 @@ function limitLine(window: LimitWindow, now: number): string {
   };
 
   let line = `  ${sanitizeText(window.label)}`;
-  // Section 2: no percent when it is unknown, the limit unknown, and used known.
+  // specs/user-interface.md#billing-report: no percent when it is unknown, the limit unknown, and used known.
   if (!(window.percent === null && window.limit === null && window.used !== null)) {
     line += ` ${formatPercent(window.percent)}`;
   }
@@ -248,7 +248,7 @@ function narrowToGuided(
 
 /**
  * The entry the guided view shows: whole when it has no models, else only its guided models;
- * `undefined` when it has models but none guided (Section 1).
+ * `undefined` when it has models but none guided (specs/user-interface.md#purse-command).
  */
 function guidedEntry(
   entry: ProviderEntry,
@@ -311,10 +311,10 @@ export function renderReport(entries: readonly ProviderEntry[], options: ReportO
 }
 
 // ---------------------------------------------------------------------------
-// Status line (user-interface.md Section 3)
+// Status line (specs/user-interface.md#status-line)
 // ---------------------------------------------------------------------------
 
-/** Whether the status line is active for a context (user-interface.md Section 3). */
+/** Whether the status line is active for a context (specs/user-interface.md#status-line). */
 export function statusLineActive(
   statusLine: boolean,
   ctx: Pick<PurseStatusContext, "mode" | "hasUI">,
@@ -390,7 +390,7 @@ export function renderStatusLine(
 }
 
 // ---------------------------------------------------------------------------
-// Command argument parsing (user-interface.md Section 1)
+// Command argument parsing (specs/user-interface.md#purse-command)
 // ---------------------------------------------------------------------------
 
 /** A parsed `/purse` invocation. */
@@ -542,7 +542,7 @@ export interface StatusLineOptions {
 export type StatusLineUpdater = (ctx: PurseStatusContext, model?: PurseModel) => void;
 
 // ---------------------------------------------------------------------------
-// Command (user-interface.md Section 1)
+// Command (specs/user-interface.md#purse-command)
 // ---------------------------------------------------------------------------
 
 function knownProviders(refresher: Refresher): string[] {
@@ -600,7 +600,7 @@ export function createPurseCommand(options: PurseCommandOptions): PurseCommand {
 }
 
 // ---------------------------------------------------------------------------
-// Status line updater (user-interface.md Section 3)
+// Status line updater (specs/user-interface.md#status-line)
 // ---------------------------------------------------------------------------
 
 /** Global timers that keep no reference on the process. */

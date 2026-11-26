@@ -50,7 +50,7 @@ Host APIs the specs rely on, checked against 1.5.2:
 
 ## Wiring
 
-One `Refresher` per boot window (specs/refresh.md Section 1), created with the boot window's
+One `Refresher` per boot window ([refresh.md, live context and host data](../specs/refresh.md#live-context)), created with the boot window's
 configuration at the first `session_start`, kept across session replacement, and `clear()`ed
 and dropped on `session_shutdown` with reason `reload` or `quit`. On session replacement the
 host calls the factory again with a new `pi` and bus (the module is not loaded again) and
@@ -88,5 +88,5 @@ Header observations: on `after_provider_response`, when `ctx.model?.provider ===
 `observeAmdHeaders(event.headers, Date.now())` from `lib/adapters/amd.ts`. Record a defined
 result with `refresher.recordObservation(<provider>, observation)`; each adapter reads it through
 `deps.observations.latest()` and narrows it to its own shape. A `purse:observe:v1` payload
-(specs/query-protocol.md Section 7) takes the same path with its `provider` and `headers`; it
+([query-protocol.md, forwarded response](../specs/query-protocol.md#forwarded-response)) takes the same path with its `provider` and `headers`; it
 covers sessions that load no extensions, such as pi-dent's Agent children.

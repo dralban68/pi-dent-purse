@@ -308,7 +308,7 @@ test("the reply is a fresh JSON-compatible object", async () => {
   assert.deepEqual(Object.keys(reply.providers).toSorted(), ["alpha", "beta"]);
 });
 
-test("bad-request: a field violates Section 2", async () => {
+test("bad-request: a field violates specs/query-protocol.md#request", async () => {
   const invalid: { name: string; fields: Record<string, unknown> }[] = [
     { name: "providers is a string", fields: { providers: "alpha" } },
     { name: "providers is a number", fields: { providers: 1 } },

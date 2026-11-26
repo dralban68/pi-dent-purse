@@ -91,7 +91,7 @@ function knownWindows(result: AdapterSuccess): LimitWindowCapture[] {
   return limits !== undefined && limits.state === "known" ? limits.value : [];
 }
 
-test("profile constants (Section 1)", () => {
+test("profile constants (specs/adapter-antigravity.md#constants)", () => {
   assert.equal(antigravity.id, "antigravity");
   assert.equal(antigravity.providerOrigin, "https://daily-cloudcode-pa.googleapis.com");
   assert.deepEqual(antigravity.hostAllowlist, [
@@ -103,7 +103,7 @@ test("profile constants (Section 1)", () => {
   assert.equal(antigravity.freshnessSeconds, 300);
 });
 
-test("an API key is unsupported-auth without a request (Section 2)", async () => {
+test("an API key is unsupported-auth without a request (specs/adapter-antigravity.md#authentication)", async () => {
   const h = harness([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)], false);
   assert.deepEqual(await antigravity.run(h.deps, new AbortController().signal), {
     reason: "unsupported-auth",
@@ -111,7 +111,7 @@ test("an API key is unsupported-auth without a request (Section 2)", async () =>
   assert.equal(h.requests.length, 0);
 });
 
-test("a credential that is not the stored object is unsupported-auth without a request (Section 2)", async () => {
+test("a credential that is not the stored object is unsupported-auth without a request (specs/adapter-antigravity.md#authentication)", async () => {
   for (const apiKey of [
     "",
     "not json",
@@ -136,7 +136,7 @@ test("a credential that is not the stored object is unsupported-auth without a r
   }
 });
 
-test("missing credentials are no-credentials (Section 2)", async () => {
+test("missing credentials are no-credentials (specs/adapter-antigravity.md#authentication)", async () => {
   const requests: TransportRequest[] = [];
   const deps: AdapterDependencies = {
     ...harness([]).deps,
@@ -152,7 +152,7 @@ test("missing credentials are no-credentials (Section 2)", async () => {
   assert.equal(requests.length, 0);
 });
 
-test("two POSTs, the quota summary before the plan, with the verbatim bodies (Sections 3–4)", async () => {
+test("two POSTs, the quota summary before the plan, with the verbatim bodies (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
   const h = harness([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)]);
   await antigravity.run(h.deps, new AbortController().signal);
   assert.equal(h.requests.length, 2);
@@ -180,7 +180,7 @@ test("two POSTs, the quota summary before the plan, with the verbatim bodies (Se
   );
 });
 
-test("the recorded bodies yield plan, quota-pool windows, and credit windows (Sections 3–4)", async () => {
+test("the recorded bodies yield plan, quota-pool windows, and credit windows (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
   const result = success(await run([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)]));
   assert.deepEqual(result.facets.plan, { state: "known", value: "Google AI Pro" });
   assert.deepEqual(result.facets.limits, {
@@ -251,7 +251,7 @@ test("the recorded bodies yield plan, quota-pool windows, and credit windows (Se
   assert.equal("firstFailure" in result, false);
 });
 
-test("a bucket outside [0, 1] is skipped and a repeated id keeps the first (Section 3)", async () => {
+test("a bucket outside [0, 1] is skipped and a repeated id keeps the first (specs/adapter-antigravity.md#quota-summary)", async () => {
   const body = JSON.stringify({
     groups: [
       {
@@ -269,20 +269,20 @@ test("a bucket outside [0, 1] is skipped and a repeated id keeps the first (Sect
   assert.deepEqual(percents, [25]);
 });
 
-test("no buckets anywhere are empty-response (Section 3)", async () => {
+test("no buckets anywhere are empty-response (specs/adapter-antigravity.md#quota-summary)", async () => {
   const result = success(await run([ok('{"groups":[]}'), ok("{}")]));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "empty-response" });
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "empty-response" });
 });
 
-test("a 403 quota summary is http-403 on limits while plan stays known (Section 3)", async () => {
+test("a 403 quota summary is http-403 on limits while plan stays known (specs/adapter-antigravity.md#quota-summary)", async () => {
   const result = success(await run([status("http-403", 403), ok(ASSIST_FIXTURE)]));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "http-403" });
   assert.deepEqual(result.facets.plan, { state: "known", value: "Google AI Pro" });
   assert.deepEqual(result.firstFailure, { reason: "http-403" });
 });
 
-test("a failed plan request keeps the quota windows and marks plan unavailable (Section 4)", async () => {
+test("a failed plan request keeps the quota windows and marks plan unavailable (specs/adapter-antigravity.md#plan-and-credits)", async () => {
   const result = success(await run([ok(QUOTA_FIXTURE), status("http-error", 500)]));
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "http-error" });
   assert.deepEqual(
@@ -292,21 +292,21 @@ test("a failed plan request keeps the quota windows and marks plan unavailable (
   assert.deepEqual(result.firstFailure, { reason: "http-error" });
 });
 
-test("the first failure in issue order wins when both requests fail (Sections 3–4)", async () => {
+test("the first failure in issue order wins when both requests fail (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
   const result = success(await run([status("http-429", 429, 30), status("http-error", 500)]));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "http-429" });
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "http-error" });
   assert.deepEqual(result.firstFailure, { reason: "http-429", retryAfter: 30 });
 });
 
-test("a body that is not an object is bad-response on its facet (Sections 3–4)", async () => {
+test("a body that is not an object is bad-response on its facet (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
   const result = success(await run([ok("[]"), ok("not json")]));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "bad-response" });
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "bad-response" });
   assert.deepEqual(result.firstFailure, { reason: "bad-response" });
 });
 
-test("known durations and group names yield compact labels, windowSeconds, and model scopes (Section 3)", async () => {
+test("known durations and group names yield compact labels, windowSeconds, and model scopes (specs/adapter-antigravity.md#quota-summary)", async () => {
   const body = JSON.stringify({
     groups: [
       {

@@ -44,7 +44,7 @@ export interface WiringDependencies {
   loadConfiguration?: () => LoadedConfiguration;
   /**
    * A variable of the pi process's environment, read at each use; defaults to `process.env`.
-   * Only tool providers' credential variables are read (adapter-contract.md Section 3).
+   * Only tool providers' credential variables are read (specs/adapter-contract.md#credentials).
    */
   environment?: (variable: string) => string | undefined;
   /** Where the boot window lives; a fresh one by default. */
@@ -60,7 +60,7 @@ interface Window {
 
 /**
  * State outliving one `wire` call. The host calls the extension factory again, with a new `pi`
- * and bus, on session replacement; the boot window survives it (specs/refresh.md Section 1).
+ * and bus, on session replacement; the boot window survives it (specs/refresh.md#live-context).
  */
 export interface Boot {
   pi: ExtensionAPI | undefined;
@@ -203,7 +203,7 @@ export function wire(pi: ExtensionAPI, dependencies: WiringDependencies = {}): v
         }),
       };
     }
-    // refresh.md Section 1: purse is ready; consumers answered `not-ready` may ask again.
+    // specs/refresh.md#live-context: purse is ready; consumers answered `not-ready` may ask again.
     // The status line renders through the `purse:changed:v1` listener below.
     (boot.pi ?? pi).events.emit(CHANGED_CHANNEL, {
       protocol: 1,
@@ -262,14 +262,14 @@ export function wire(pi: ExtensionAPI, dependencies: WiringDependencies = {}): v
 
   pi.on("after_provider_response", (event, ctx) => observe(ctx.model?.provider, event.headers));
 
-  // A forwarded response (query-protocol.md Section 7).
+  // A forwarded response (specs/query-protocol.md#forwarded-response).
   pi.events.on(OBSERVE_CHANNEL, (payload: unknown) => {
     const forwarded = forwardedResponse(payload);
     if (forwarded !== undefined) observe(forwarded.provider, forwarded.headers);
   });
 }
 
-/** The forwarded response a payload is, or `undefined` (query-protocol.md Section 7). */
+/** The forwarded response a payload is, or `undefined` (specs/query-protocol.md#forwarded-response). */
 function forwardedResponse(
   payload: unknown,
 ): { provider: string; headers: Record<string, string> } | undefined {

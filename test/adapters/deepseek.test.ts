@@ -29,7 +29,7 @@ import type {
 
 const SIGNAL = new AbortController().signal;
 
-/** The documented concurrency limits (adapter-deepseek.md Section 3). */
+/** The documented concurrency limits (specs/adapter-deepseek.md#limits). */
 const EXPECTED_LIMITS: LimitWindowCapture[] = [
   {
     id: "concurrency-deepseek-flash",
@@ -333,7 +333,7 @@ for (const transportFailure of TRANSPORT_FAILURES) {
   });
 }
 
-test("a balance request failing with http-429 is not a whole failure (Section 3)", async () => {
+test("a balance request failing with http-429 is not a whole failure (specs/adapter-deepseek.md#limits)", async () => {
   const result = await deepseek.run(
     harness({ outcomes: [{ reason: "http-429", status: 429, retryAfter: 30 }] }).deps,
     SIGNAL,

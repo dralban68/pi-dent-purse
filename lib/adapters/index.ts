@@ -1,5 +1,5 @@
 /**
- * The adapters of specs/adapter-contract.md Section 1, keyed by provider id. Every provider not
+ * The adapters of specs/adapter-contract.md#adapters, keyed by provider id. Every provider not
  * listed here has no adapter.
  */
 

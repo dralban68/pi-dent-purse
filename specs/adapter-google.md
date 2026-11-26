@@ -15,7 +15,9 @@ owned by [adapter-contract.md](adapter-contract.md).
 | body cap         | 16 KiB for `apikeys.googleapis.com`; 1 MiB otherwise                                                        |
 | exposed facets   | `plan`, `limits`                                                                                            |
 
-Patterns are [ECMAScript] regular expressions. Sections 2–7 run in order. A failed request or command is a whole failure with its reason
+Patterns are [ECMAScript] regular expressions. The sections from [access token](#access-token)
+to [estimated spend](#estimated-spend) run in order. A failed request or command is a whole
+failure with its reason
 unless its section states otherwise. A paged request follows `nextPageToken` as `pageToken` for
 at most 5 pages; a failed page fails the request.
 
@@ -47,7 +49,7 @@ in lowercase hexadecimal, when it is a valid cloud project; otherwise the lookup
 When the body's `parent` string matches `^projects/([^/]+)/locations/` and capture 1 is a valid
 cloud project, capture 1 is the cloud project, stored without expiry under that digest.
 `http-403`, a failure with status 404, or any other body is a whole failure with
-`project-unresolved`. A valid cloud project matches the pattern of the `project` configuration ([config-file.md](config-file.md), Section 2).
+`project-unresolved`. A valid cloud project matches the pattern of the `project` configuration ([config-file.md, keys](config-file.md#keys)).
 The cloud project MUST NOT appear outside the paths of requests to the host allowlist; in
 particular a store key holds its digest, never the project.
 
@@ -112,7 +114,7 @@ containing `free_tier` are dropped. Each remaining series with a value other tha
 | `label`         | `<model, else "all"> <"tok" when the family contains "token", else "req">/<"day", "min", or "?" per the quota id's interval>` |
 | `unit`          | `tokens` when the family contains `token`; else `requests`                                                                    |
 | `limit`         | The value                                                                                                                     |
-| `used`          | Section 6 for `day`; `null` otherwise                                                                                         |
+| `used`          | [daily usage](#daily-usage) for `day`; `null` otherwise                                                                       |
 | `resetsAt`      | For `day`, the next midnight in [IANA TZ] zone `America/Los_Angeles`; `null` otherwise                                        |
 | `windowSeconds` | 86400 for `day`, 60 for `minute`, `null` otherwise                                                                            |
 | `models`        | `[<model>]`, the vendor's model name, which need not be an inventory model id; else `null`                                    |
@@ -125,7 +127,7 @@ response order. No series (or no limit type): `plan` and `limits` are `unavailab
 ## 6. Daily usage {#daily-usage}
 
 For each family with a `day` window whose `quota/<family>/usage` is a metric type,
-concurrently: the Section 5 time-series request with `filter`
+concurrently: the [active limits](#active-limits) time-series request with `filter`
 `metric.type = "generativelanguage.googleapis.com/quota/<family>/usage"`,
 `interval.startTime` the latest midnight in `America/Los_Angeles` at or before now,
 `aggregation.alignmentPeriod` the seconds elapsed since that midnight, rounded down, and at
@@ -137,9 +139,9 @@ request succeeded and no such series exists. A failure is not a whole failure: `
 
 ## 7. Estimated spend {#estimated-spend}
 
-Runs when Section 5 yielded a window and the usage tier is not `Free tier`; adds one window
-after those of Section 5. The month start is the latest midnight in `America/Los_Angeles`
-beginning a calendar month, at or before now. Concurrently, the Section 5 time-series request with `filter`
+Runs when [active limits](#active-limits) yielded a window and the usage tier is not `Free tier`; adds one window
+after those of [active limits](#active-limits). The month start is the latest midnight in `America/Los_Angeles`
+beginning a calendar month, at or before now. Concurrently, the [active limits](#active-limits) time-series request with `filter`
 `metric.type = "<metric type>"`, `interval.startTime` the month start,
 `aggregation.alignmentPeriod` the seconds elapsed since it, rounded down, and at least 60
 (`<n>s`), and `aggregation.perSeriesAligner` `ALIGN_SUM`, for:
@@ -155,7 +157,7 @@ its series totals.
 
 The estimated spend is the sum, over the inventory models whose id equals a series `model`, of
 (input tokens × `input` + output tokens × `output`) ÷ 1000000, with the rates of
-[prices.md](prices.md), Section 2, steps 2 and 3.
+[prices.md, derivation](prices.md#derivation), steps 2 and 3.
 
 | Field           | Value                                                                                                                                                                                                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -184,19 +186,19 @@ A failure in this section is not a whole failure.
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
   `u` flag.
 - [FIPS 180-4] Secure Hash Standard, NIST FIPS PUB 180-4, 2015, clause 6.2 (SHA-256): the
-  store key of Section 3.
+  store key of [cloud project](#cloud-project).
 - [RFC 3986] Uniform Resource Identifier (URI): Generic Syntax, T. Berners-Lee et al., 2005,
-  clause 2.1 (percent-encoding): the `keyString` query value of Section 3.
+  clause 2.1 (percent-encoding): the `keyString` query value of [cloud project](#cloud-project).
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, clause
-  5.6: the `interval.*` values of Sections 5 to 7, in UTC with `Z`.
+  5.6: the `interval.*` values of [active limits](#active-limits), [daily usage](#daily-usage), [estimated spend](#estimated-spend), in UTC with `Z`.
 - [IANA TZ] IANA Time Zone Database, any release supported by the host runtime's ECMAScript
-  `Intl` API: the zone `America/Los_Angeles` of Sections 5 to 7.
+  `Intl` API: the zone `America/Los_Angeles` of [active limits](#active-limits), [daily usage](#daily-usage), [estimated spend](#estimated-spend).
 
 ## 9. Specification gaps {#gaps}
 
 - `live check`: the usage-tier inference for a paid tier 2 or 3 project, and for a project
   whose series all carry the value `-1`; one paid tier 1 project was observed.
-- `live check`: daily usage (Section 6); the observed project had no `day` window.
+- `live check`: daily usage ([daily usage](#daily-usage)); the observed project had no `day` window.
 - `live check`: whether token-per-day quotas reset at midnight `America/Los_Angeles`, as
   requests-per-day quotas are documented to.
 - `decision`: whether sending the API key in the lookup's URL query, the endpoint's only form,

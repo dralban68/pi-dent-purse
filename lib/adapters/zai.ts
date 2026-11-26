@@ -1,6 +1,6 @@
 /**
  * Z.ai adapter for provider `zai` (specs/adapter-zai.md): the GLM Coding Plan quota windows
- * (Section 3), the subscription plan (Section 4), and the account balance (Section 5). The
+ * (specs/adapter-zai.md#limits), the subscription plan (specs/adapter-zai.md#plan), and the account balance (specs/adapter-zai.md#balance). The
  * adapter performs no I/O of its own; transport, credentials, and clock arrive in
  * `AdapterDependencies`. Vendor data is untrusted and `run` never rejects.
  */
@@ -24,33 +24,33 @@ import {
   type Unit,
 } from "../state.ts";
 
-/** Provider origin and host allowlist (Section 1). */
+/** Provider origin and host allowlist (specs/adapter-zai.md#constants). */
 const PROVIDER_ORIGIN = "https://api.z.ai";
 
-/** Host allowlist of the adapter (Section 1). */
+/** Host allowlist of the adapter (specs/adapter-zai.md#constants). */
 const HOST_ALLOWLIST: readonly string[] = [PROVIDER_ORIGIN];
 
-/** Body cap of one response, 64 KiB (Section 1). */
+/** Body cap of one response, 64 KiB (specs/adapter-zai.md#constants). */
 const BODY_CAP = 64 * 1024;
 
-/** Freshness period, 300 seconds (Section 1). */
+/** Freshness period, 300 seconds (specs/adapter-zai.md#constants). */
 const FRESHNESS_SECONDS = 300;
 
-/** The three endpoints of Section 2. */
+/** The three endpoints of specs/adapter-zai.md#requests. */
 const QUOTA_URL = `${PROVIDER_ORIGIN}/api/monitor/usage/quota/limit`;
 const PLAN_URL = `${PROVIDER_ORIGIN}/api/biz/subscription/list`;
 const BALANCE_URL = `${PROVIDER_ORIGIN}/api/biz/account/query-customer-account-report`;
 
-/** The five-hour window default when the quota entry carries no numeric `number` (Section 3). */
+/** The five-hour window default when the quota entry carries no numeric `number` (specs/adapter-zai.md#limits). */
 const FIVE_HOUR_DEFAULT_SECONDS = 18000;
 
-/** The weekly window length (Section 3). */
+/** The weekly window length (specs/adapter-zai.md#limits). */
 const WEEKLY_SECONDS = 604800;
 
-/** Outcome of one request that passed the Section 2 envelope; `data` is unread. */
+/** Outcome of one request that passed the specs/adapter-zai.md#requests envelope; `data` is unread. */
 type EndpointOutcome = { ok: true; data: unknown } | { ok: false; failure: AdapterFailure };
 
-/** A limit window's fixed identification and window length (Section 3). */
+/** A limit window's fixed identification and window length (specs/adapter-zai.md#limits). */
 interface WindowMapping {
   id: string;
   label: string;
@@ -59,7 +59,7 @@ interface WindowMapping {
 }
 
 /**
- * The `authorization` value every request sends (Section 2). Section 6 records as `live check`
+ * The `authorization` value every request sends (specs/adapter-zai.md#requests). specs/adapter-zai.md#gaps records as `live check`
  * whether the key is accepted with this `Bearer` prefix or raw; the choice is made here only.
  */
 function authorizationHeader(apiKey: string): string {
@@ -81,7 +81,7 @@ function asArray(value: unknown): readonly unknown[] | null {
 }
 
 /**
- * Reads the Section 2 envelope: the body must be an object; unless `success` is `true` and
+ * Reads the specs/adapter-zai.md#requests envelope: the body must be an object; unless `success` is `true` and
  * `code` is `200` the request fails with `vendor-error`.
  */
 function readEnvelope(body: string): EndpointOutcome {
@@ -98,7 +98,7 @@ function readEnvelope(body: string): EndpointOutcome {
   return { ok: true, data: parsed.data };
 }
 
-/** One GET of Section 2 under the transport contract (adapter-contract.md Section 4). */
+/** One GET of specs/adapter-zai.md#requests under the transport contract (specs/adapter-contract.md#transport). */
 async function requestEnvelope(
   deps: AdapterDependencies,
   url: string,
@@ -117,7 +117,7 @@ async function requestEnvelope(
   return readEnvelope(outcome.body);
 }
 
-/** The fixed identification and window length of one quota element, else `null` (Section 3). */
+/** The fixed identification and window length of one quota element, else `null` (specs/adapter-zai.md#limits). */
 function windowMapping(element: Record<string, unknown>): WindowMapping | null {
   const type = element.type;
   if (type === "CREDIT_LIMIT" || type === "TOKENS_LIMIT") {
@@ -141,7 +141,7 @@ function windowMapping(element: Record<string, unknown>): WindowMapping | null {
   return null;
 }
 
-/** First instant of the next calendar month in UTC (Section 3). */
+/** First instant of the next calendar month in UTC (specs/adapter-zai.md#limits). */
 function firstOfNextMonthUtc(now: number): number | null {
   if (!Number.isFinite(now)) return null;
   const date = new Date(now);
@@ -149,7 +149,7 @@ function firstOfNextMonthUtc(now: number): number | null {
   return Number.isFinite(first) ? first : null;
 }
 
-/** A window's reset time: `nextResetTime`, else the monthly fallback (Section 3). */
+/** A window's reset time: `nextResetTime`, else the monthly fallback (specs/adapter-zai.md#limits). */
 function resetTime(id: string, value: unknown, now: number): number | null {
   const reported = finiteNumber(value);
   if (reported !== null) return reported;
@@ -157,7 +157,7 @@ function resetTime(id: string, value: unknown, now: number): number | null {
   return firstOfNextMonthUtc(now);
 }
 
-/** One quota element as a window, else `null` when the element is skipped (Section 3). */
+/** One quota element as a window, else `null` when the element is skipped (specs/adapter-zai.md#limits). */
 function quotaWindow(value: unknown, now: number): LimitWindowCapture | null {
   if (!isRecord(value)) return null;
   const mapping = windowMapping(value);
@@ -192,7 +192,7 @@ function quotaWindows(quotaData: unknown, now: number): LimitWindowCapture[] {
   return windows;
 }
 
-/** The `limits` facet (Section 3). */
+/** The `limits` facet (specs/adapter-zai.md#limits). */
 function limitsFacet(quota: EndpointOutcome, now: number): Facet<LimitWindowCapture[]> {
   if (!quota.ok) return { state: "unavailable", reason: quota.failure.reason };
   const windows = quotaWindows(quota.data, now);
@@ -200,7 +200,7 @@ function limitsFacet(quota: EndpointOutcome, now: number): Facet<LimitWindowCapt
   return { state: "known", value: windows };
 }
 
-/** The `productName` of the first `VALID` plan object, else `null` (Section 4). */
+/** The `productName` of the first `VALID` plan object, else `null` (specs/adapter-zai.md#plan). */
 function validPlanName(planData: unknown): string | null {
   const plans = asArray(planData);
   if (plans === null) return null;
@@ -211,13 +211,13 @@ function validPlanName(planData: unknown): string | null {
   return null;
 }
 
-/** The quota body's `data.level`, else `null` (Section 4). */
+/** The quota body's `data.level`, else `null` (specs/adapter-zai.md#plan). */
 function quotaLevel(quotaData: unknown): string | null {
   const data = isRecord(quotaData) ? quotaData : null;
   return data === null ? null : cleanVendorString(data.level);
 }
 
-/** The `plan` facet (Section 4). */
+/** The `plan` facet (specs/adapter-zai.md#plan). */
 function planFacet(plan: EndpointOutcome, quota: EndpointOutcome): Facet<string> {
   const fromPlan = plan.ok ? validPlanName(plan.data) : null;
   if (fromPlan !== null) return { state: "known", value: fromPlan };
@@ -227,7 +227,7 @@ function planFacet(plan: EndpointOutcome, quota: EndpointOutcome): Facet<string>
   return { state: "unavailable", reason: "empty-response" };
 }
 
-/** The `balance` facet (Section 5). */
+/** The `balance` facet (specs/adapter-zai.md#balance). */
 function balanceFacet(balance: EndpointOutcome): Facet<BalanceItemCapture[]> {
   if (!balance.ok) return { state: "unavailable", reason: balance.failure.reason };
   const data = isRecord(balance.data) ? balance.data : null;
@@ -239,7 +239,7 @@ function balanceFacet(balance: EndpointOutcome): Facet<BalanceItemCapture[]> {
   };
 }
 
-/** One refresh: the three concurrent requests and the facets (adapter-contract.md Section 3 ran before). */
+/** One refresh: the three concurrent requests and the facets (specs/adapter-contract.md#credentials ran before). */
 async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<AdapterResult> {
   const credentials = await deps.credentials();
   if (credentials === undefined) return { reason: "no-credentials" };

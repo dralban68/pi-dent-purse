@@ -28,13 +28,13 @@ const TOKEN = "unit-test-service-key";
 const NOW = 1_760_000_000_000;
 const CREDITS_URL = "https://admin-api.exa.ai/team-management/credits";
 const KEYS_URL = "https://admin-api.exa.ai/team-management/api-keys";
-/** The 30-day window of `NOW`, in the RFC 3339 form of Section 3. */
+/** The 30-day window of `NOW`, in the RFC 3339 form of specs/adapter-exa.md#limits. */
 const START = "2025-09-09T08:53:20Z";
 const END = "2025-10-09T08:53:20Z";
 
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-/** The single spend window of Section 3 with `used`. */
+/** The single spend window of specs/adapter-exa.md#limits with `used`. */
 function spendWindow(used: number): LimitWindowCapture {
   return {
     id: "spend-30d",
@@ -71,7 +71,7 @@ function usageUrl(publicId: string, start = START, end = END): string {
   return `${KEYS_URL}/${publicId}/usage?start_date=${start}&end_date=${end}`;
 }
 
-/** The recorded outcomes of a run over two keys (Sections 2–3). */
+/** The recorded outcomes of a run over two keys (specs/adapter-exa.md#balance, specs/adapter-exa.md#limits). */
 function recorded(): Map<string, TransportOutcome> {
   return new Map<string, TransportOutcome>([
     [CREDITS_URL, ok(creditsBody(42.5))],
@@ -166,7 +166,7 @@ function runOver(publicIds: readonly string[], costs: readonly number[]): Promis
   return exa.run(harness({ responses }).deps, SIGNAL);
 }
 
-test("profile constants (Section 1)", () => {
+test("profile constants (specs/adapter-exa.md#constants)", () => {
   assert.equal(exa.id, "exa");
   assert.equal(exa.providerOrigin, undefined);
   assert.equal(exa.credentialVariable, "PURSE_EXA_SERVICE_KEY");
@@ -175,7 +175,7 @@ test("profile constants (Section 1)", () => {
   assert.equal(exa.freshnessSeconds, 900);
 });
 
-test("the recorded outcomes yield the balance and the spend window (Sections 2-3)", async () => {
+test("the recorded outcomes yield the balance and the spend window (specs/adapter-exa.md#balance, specs/adapter-exa.md#limits)", async () => {
   const h = harness();
   const result = success(await exa.run(h.deps, SIGNAL));
 
@@ -223,7 +223,7 @@ test("any credential is accepted: no check of the adapter's own", async () => {
   assert.deepEqual(result.facets.limits, { state: "known", value: [spendWindow(3.75)] });
 });
 
-test("the usage URL carries the run start's window, seconds rounded down (Section 3)", async () => {
+test("the usage URL carries the run start's window, seconds rounded down (specs/adapter-exa.md#limits)", async () => {
   const h = harness({ clock: () => NOW + 750 });
   await exa.run(h.deps, SIGNAL);
 
@@ -241,7 +241,7 @@ test("the usage URL carries the run start's window, seconds rounded down (Sectio
   assert.equal((end - start) / 1000, 2_592_000);
 });
 
-test("the key list is issued concurrently with the credits request (Section 3)", async () => {
+test("the key list is issued concurrently with the credits request (specs/adapter-exa.md#limits)", async () => {
   const settle: (() => void)[] = [];
   const h = harness({
     transport: (request) => {
@@ -262,7 +262,7 @@ test("the key list is issued concurrently with the credits request (Section 3)",
   assert.deepEqual(spend(await done), [spendWindow(0)]);
 });
 
-test("at most 4 key usage requests are in flight (Section 3)", async () => {
+test("at most 4 key usage requests are in flight (specs/adapter-exa.md#limits)", async () => {
   const publicIds = ["key_01", "key_02", "key_03", "key_04", "key_05", "key_06"];
   const pending: ((outcome: TransportOutcome) => void)[] = [];
   let inFlight = 0;

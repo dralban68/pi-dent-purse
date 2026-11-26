@@ -11,34 +11,34 @@ import type {
   Rates,
 } from "./state.ts";
 
-/** Deadline of one request (Section 4); the refresh signal may stop it earlier. */
+/** Deadline of one request (specs/adapter-contract.md#transport); the refresh signal may stop it earlier. */
 export const REQUEST_DEADLINE_MS = 8000;
 
 /**
- * An adapter (Sections 1–2): its id is its provider id; the constants come from its adapter
+ * An adapter (specs/adapter-contract.md#adapters, specs/adapter-contract.md#boundary): its id is its provider id; the constants come from its adapter
  * spec. `exposedFacets`, `freshnessSeconds`, and `credentialVariable` come from
  * `AdapterProfile`.
  */
 export interface Adapter extends AdapterProfile {
-  /** The provider id (Section 1). */
+  /** The provider id (specs/adapter-contract.md#adapters). */
   id: string;
   /**
-   * The https origin the host sends the provider's inference requests to (Section 1); absent
+   * The https origin the host sends the provider's inference requests to (specs/adapter-contract.md#adapters); absent
    * for a tool provider, which has none.
    */
   providerOrigin?: string;
-  /** The https origins the adapter may contact (Section 1). */
+  /** The https origins the adapter may contact (specs/adapter-contract.md#adapters). */
   hostAllowlist: readonly string[];
   /**
-   * Runs one refresh (Section 2). Must not throw across the boundary: an unexpected exception
+   * Runs one refresh (specs/adapter-contract.md#boundary). Must not throw across the boundary: an unexpected exception
    * is a whole failure with `internal`. `signal` aborts at the refresh deadline.
    */
   run(deps: AdapterDependencies, signal: AbortSignal): Promise<AdapterResult>;
 }
 
 /**
- * The only way an adapter reaches the outside (Section 2). The refresh layer builds it after
- * the Section 3 checks passed: `transport` is bound to the adapter's `hostAllowlist`, and
+ * The only way an adapter reaches the outside (specs/adapter-contract.md#boundary). The refresh layer builds it after
+ * the specs/adapter-contract.md#credentials checks passed: `transport` is bound to the adapter's `hostAllowlist`, and
  * `credentials` resolves to checked credentials.
  */
 export interface AdapterDependencies {
@@ -54,26 +54,26 @@ export interface AdapterDependencies {
 }
 
 /**
- * One request under Section 4: `accept: application/json` and `user-agent: pi-dent-purse`
+ * One request under specs/adapter-contract.md#transport: `accept: application/json` and `user-agent: pi-dent-purse`
  * added by the transport; method `GET` unless the request names `POST` with its spec's
  * verbatim `body`. The allowlist is bound into the transport.
  */
 export interface TransportRequest {
   /** An `https:` URL without userinfo whose origin is in the bound allowlist, else `internal`. */
   url: string;
-  /** Only the headers the adapter spec lists (Sections 3–4). */
+  /** Only the headers the adapter spec lists (specs/adapter-contract.md#credentials, specs/adapter-contract.md#transport). */
   headers?: Record<string, string>;
   /** `POST` only, and only where the adapter spec states the request's body verbatim. */
   method?: "POST";
   /** The verbatim body of a `POST` request; a body without `method` is refused. */
   body?: string;
-  /** Body cap in bytes of a 2xx body (Section 4). */
+  /** Body cap in bytes of a 2xx body (specs/adapter-contract.md#transport). */
   bodyCap: number;
   /** The refresh's abort signal: aborted means `deadline`; the 8-second expiry is `timeout`. */
   signal: AbortSignal;
 }
 
-/** A transport success (Section 2). */
+/** A transport success (specs/adapter-contract.md#boundary). */
 export interface TransportSuccess {
   status: number;
   /** Lowercase-keyed. */
@@ -82,22 +82,22 @@ export interface TransportSuccess {
   body: string;
 }
 
-/** A transport failure (Sections 2, 4): `status` is present when a response arrived. */
+/** A transport failure (specs/adapter-contract.md#boundary, specs/adapter-contract.md#transport): `status` is present when a response arrived. */
 export interface TransportFailure extends AdapterFailure {
   status?: number;
 }
 
 /**
- * Outcome of one request: a failure is the outcome with a `reason` field (Section 2).
+ * Outcome of one request: a failure is the outcome with a `reason` field (specs/adapter-contract.md#boundary).
  */
 export type TransportOutcome = TransportSuccess | TransportFailure;
 
 /**
- * Performs one request (Section 2); never rejects.
+ * Performs one request (specs/adapter-contract.md#boundary); never rejects.
  */
 export type Transport = (request: TransportRequest) => Promise<TransportOutcome>;
 
-/** One command under Section 5: no shell, run in the user's home directory. */
+/** One command under specs/adapter-contract.md#command-runner: no shell, run in the user's home directory. */
 export interface CommandRequest {
   command: string;
   /** The argument vector the adapter spec gives. */
@@ -111,7 +111,7 @@ export interface CommandRequest {
 }
 
 /**
- * A command that ran to exit (Section 2). A missing executable arrives here with code 1 and
+ * A command that ran to exit (specs/adapter-contract.md#boundary). A missing executable arrives here with code 1 and
  * `ENOENT` in `stderr` (docs/development.md, Exec).
  */
 export interface CommandSuccess {
@@ -120,32 +120,32 @@ export interface CommandSuccess {
   stderr: string;
 }
 
-/** A command failure (Sections 2, 5): `timeout`, `deadline`, `response-too-large`, or `internal`. */
+/** A command failure (specs/adapter-contract.md#boundary, specs/adapter-contract.md#command-runner): `timeout`, `deadline`, `response-too-large`, or `internal`. */
 export interface CommandFailure {
   reason: AdapterFailure["reason"];
 }
 
-/** Outcome of one command: a failure is the outcome with a `reason` field (Section 2). */
+/** Outcome of one command: a failure is the outcome with a `reason` field (specs/adapter-contract.md#boundary). */
 export type CommandOutcome = CommandSuccess | CommandFailure;
 
-/** Runs one command (Section 2); never rejects. */
+/** Runs one command (specs/adapter-contract.md#boundary); never rejects. */
 export type CommandRunner = (request: CommandRequest) => Promise<CommandOutcome>;
 
-/** Credentials of a provider as the host resolves them (Section 3). */
+/** Credentials of a provider as the host resolves them (specs/adapter-contract.md#credentials). */
 export interface ProviderCredentials {
   apiKey?: string;
   oauth: boolean;
   baseUrl?: string;
 }
 
-/** Credentials that passed the Section 3 checks: a non-empty `apiKey`. */
+/** Credentials that passed the specs/adapter-contract.md#credentials checks: a non-empty `apiKey`. */
 export interface CheckedCredentials {
   apiKey: string;
   oauth: boolean;
 }
 
 /**
- * Credentials of the adapter's provider (Sections 2–3): the first call returns the credentials
+ * Credentials of the adapter's provider (specs/adapter-contract.md#boundary, specs/adapter-contract.md#credentials): the first call returns the credentials
  * the refresh checked; each later call resolves and checks them afresh, `undefined` when the
  * checks fail.
  */
@@ -160,7 +160,7 @@ export interface InventoryCostTier {
   cacheWrite: number;
 }
 
-/** An inventory model's cost, USD per million tokens (Section 2). */
+/** An inventory model's cost, USD per million tokens (specs/adapter-contract.md#boundary). */
 export interface InventoryCost {
   input: number;
   output: number;
@@ -169,28 +169,28 @@ export interface InventoryCost {
   tiers?: readonly InventoryCostTier[];
 }
 
-/** An inventory model (Section 2): the one inventory shape of purse. */
+/** An inventory model (specs/adapter-contract.md#boundary): the one inventory shape of purse. */
 export interface InventoryModel {
   id: string;
   baseUrl: string;
   cost: InventoryCost;
 }
 
-/** Current epoch milliseconds (Section 2). */
+/** Current epoch milliseconds (specs/adapter-contract.md#boundary). */
 export type Clock = () => number;
 
 /**
- * The provider's configuration section (Section 2, config-file.md Section 2): the keys
+ * The provider's configuration section (specs/adapter-contract.md#boundary, specs/config-file.md#keys): the keys
  * entry derivation reads, `project` (`google` only), and the rate overrides.
  */
 export interface ProviderConfiguration extends ProviderSettings {
   project?: string;
-  /** Rate overrides keyed by model id (prices.md Section 2). */
+  /** Rate overrides keyed by model id (specs/prices.md#derivation). */
   prices?: Record<string, { [Field in keyof Rates]?: number | null }>;
 }
 
 /**
- * Adapter-private key-value state with per-item expiry, discarded with the cache (Section 2):
+ * Adapter-private key-value state with per-item expiry, discarded with the cache (specs/adapter-contract.md#boundary):
  * synchronous, `undefined` for absent or expired, no `ttlSeconds` meaning no expiry.
  */
 export interface Store {
@@ -199,7 +199,7 @@ export interface Store {
 }
 
 /**
- * Read access to the header observations of the adapter's provider (Section 2): `undefined`
+ * Read access to the header observations of the adapter's provider (specs/adapter-contract.md#boundary): `undefined`
  * when none exists. The observation is in the shape the provider's adapter spec fixes, so it
  * is `unknown` here and the adapter narrows it with a type guard.
  */

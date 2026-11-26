@@ -1,6 +1,6 @@
 /**
  * The header helpers the adapters share when they read the headers of inference responses
- * (adapter-anthropic.md Section 4, adapter-amd.md Section 2). No logic beyond parsing one value.
+ * (specs/adapter-anthropic.md#header-observations, specs/adapter-amd.md#header-observations). No logic beyond parsing one value.
  */
 
 import { finiteNumber } from "../state.ts";

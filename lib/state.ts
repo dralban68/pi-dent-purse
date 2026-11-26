@@ -8,7 +8,7 @@
  * provider entry.
  */
 
-/** Provider entry status (billing-state.md Section 2), first matching row wins. */
+/** Provider entry status (specs/billing-state.md#status), first matching row wins. */
 export type Status =
   | "unknown-provider"
   | "free"
@@ -18,10 +18,10 @@ export type Status =
   | "unavailable"
   | "not-collected";
 
-/** Severity, in ascending gravity (billing-state.md Section 5). */
+/** Severity, in ascending gravity (specs/billing-state.md#severity). */
 export type Severity = "ok" | "low" | "critical" | "exhausted" | "unknown";
 
-/** Reason code (billing-state.md Section 6). */
+/** Reason code (specs/billing-state.md#reason-codes). */
 export type ReasonCode =
   | "not-collected"
   | "offline"
@@ -47,10 +47,10 @@ export type ReasonCode =
   | "project-unresolved"
   | "internal";
 
-/** A facet name (billing-state.md Section 1). */
+/** A facet name (specs/billing-state.md#provider-entry). */
 export type FacetName = "plan" | "balance" | "limits";
 
-/** Unit of a limit window's `used` and `limit` (billing-state.md Section 3). */
+/** Unit of a limit window's `used` and `limit` (specs/billing-state.md#limit-window). */
 export type Unit =
   | "percent"
   | "credits"
@@ -59,16 +59,16 @@ export type Unit =
   | "concurrent-requests"
   | "currency";
 
-/** How a limit window was obtained (billing-state.md Section 3). */
+/** How a limit window was obtained (specs/billing-state.md#limit-window). */
 export type Source = "endpoint" | "headers" | "documented";
 
-/** A facet value: exactly one of the three shapes (billing-state.md Section 1). */
+/** A facet value: exactly one of the three shapes (specs/billing-state.md#provider-entry). */
 export type Facet<T> =
   | { state: "known"; value: T }
   | { state: "not-exposed" }
   | { state: "unavailable"; reason: ReasonCode };
 
-/** A limit window's captured fields (billing-state.md Section 3). */
+/** A limit window's captured fields (specs/billing-state.md#limit-window). */
 export interface LimitWindowBase {
   id: string;
   label: string;
@@ -83,18 +83,18 @@ export interface LimitWindowBase {
   source: Source;
 }
 
-/** A limit window in a provider entry (billing-state.md Section 3). */
+/** A limit window in a provider entry (specs/billing-state.md#limit-window). */
 export interface LimitWindow extends LimitWindowBase {
   severity: Severity;
 }
 
 /**
  * A limit window as an adapter reports it: `severity` is absent unless the adapter spec
- * overrides it (billing-state.md Section 5).
+ * overrides it (specs/billing-state.md#severity).
  */
 export type LimitWindowCapture = LimitWindowBase & { severity?: Severity };
 
-/** A balance item's captured fields (billing-state.md Section 4). */
+/** A balance item's captured fields (specs/billing-state.md#balance). */
 export interface BalanceItemBase {
   amount: number;
   currency: string;
@@ -102,18 +102,18 @@ export interface BalanceItemBase {
   gatesUsage: boolean;
 }
 
-/** A balance item in a provider entry (billing-state.md Section 4). */
+/** A balance item in a provider entry (specs/billing-state.md#balance). */
 export interface BalanceItem extends BalanceItemBase {
   severity: Severity;
 }
 
 /**
  * A balance item as an adapter reports it: `severity` is absent unless the adapter spec
- * overrides it (billing-state.md Section 5).
+ * overrides it (specs/billing-state.md#severity).
  */
 export type BalanceItemCapture = BalanceItemBase & { severity?: Severity };
 
-/** USD per million tokens for one token class (prices.md Section 1). */
+/** USD per million tokens for one token class (specs/prices.md#price). */
 export interface Rates {
   input: number | null;
   output: number | null;
@@ -121,22 +121,22 @@ export interface Rates {
   cacheWrite: number | null;
 }
 
-/** Rates applying above an input-token count (prices.md Section 1). */
+/** Rates applying above an input-token count (specs/prices.md#price). */
 export interface PriceTier extends Rates {
   inputTokensAbove: number;
 }
 
-/** A price's provenance (prices.md Section 2). */
+/** A price's provenance (specs/prices.md#derivation). */
 export type PriceSource = "inventory" | "config" | "free" | "unknown";
 
-/** One recurring time window of a price schedule (prices.md Section 3). */
+/** One recurring time window of a price schedule (specs/prices.md#schedule). */
 export interface ScheduleWindow {
   days: number[];
   from: string;
   to: string;
 }
 
-/** A price schedule with its derivation-time fields (prices.md Section 3). */
+/** A price schedule with its derivation-time fields (specs/prices.md#schedule). */
 export interface Schedule {
   multiplier: number;
   timeZone: string;
@@ -145,7 +145,7 @@ export interface Schedule {
   changesAt: number | null;
 }
 
-/** A model's price (prices.md Section 1). */
+/** A model's price (specs/prices.md#price). */
 export interface Price {
   rates: Rates;
   tiers: PriceTier[];
@@ -153,7 +153,7 @@ export interface Price {
   schedule: Schedule | null;
 }
 
-/** A provider entry (billing-state.md Section 1). */
+/** A provider entry (specs/billing-state.md#provider-entry). */
 export interface ProviderEntry {
   provider: string;
   status: Status;
@@ -171,7 +171,7 @@ export interface ProviderEntry {
 
 /**
  * The facet values one capture holds; only the adapter's exposed facets are present
- * (adapter-contract.md Section 2).
+ * (specs/adapter-contract.md#boundary).
  */
 export interface CaptureFacets {
   plan?: Facet<string>;
@@ -179,20 +179,20 @@ export interface CaptureFacets {
   limits?: Facet<LimitWindowCapture[]>;
 }
 
-/** One successful refresh's capture (refresh.md Section 2). */
+/** One successful refresh's capture (specs/refresh.md#cache). */
 export interface Capture {
   facets: CaptureFacets;
   capturedAt: number;
   captureReason?: ReasonCode;
 }
 
-/** A whole adapter failure (adapter-contract.md Section 2). */
+/** A whole adapter failure (specs/adapter-contract.md#boundary). */
 export interface AdapterFailure {
   reason: ReasonCode;
   retryAfter?: number;
 }
 
-/** A successful adapter run (adapter-contract.md Section 2). */
+/** A successful adapter run (specs/adapter-contract.md#boundary). */
 export interface AdapterSuccess {
   facets: CaptureFacets;
   firstFailure?: AdapterFailure;
@@ -200,21 +200,20 @@ export interface AdapterSuccess {
   captureReason?: ReasonCode;
 }
 
-/** An adapter's result (adapter-contract.md Section 2). */
+/** An adapter's result (specs/adapter-contract.md#boundary). */
 export type AdapterResult = AdapterFailure | AdapterSuccess;
 
-/** The adapter constants entry derivation needs (adapter-contract.md Section 1). */
+/** The adapter constants entry derivation needs (specs/adapter-contract.md#adapters). */
 export interface AdapterProfile {
   exposedFacets: readonly FacetName[];
   freshnessSeconds: number;
   /**
-   * A tool provider's environment variable holding its credential (adapter-contract.md
-   * Section 1); absent for every other provider.
+   * A tool provider's environment variable holding its credential (specs/adapter-contract.md#adapters); absent for every other provider.
    */
   credentialVariable?: string;
 }
 
-/** The provider configuration entry derivation reads (config-file.md Section 2). */
+/** The provider configuration entry derivation reads (specs/config-file.md#keys). */
 export interface ProviderSettings {
   free?: boolean;
   adapter?: boolean;
@@ -222,13 +221,13 @@ export interface ProviderSettings {
   lowBalance?: number;
 }
 
-/** An inventory model id with its derived price (prices.md Section 1). */
+/** An inventory model id with its derived price (specs/prices.md#price). */
 export interface ModelPrice {
   id: string;
   price: Price;
 }
 
-/** Everything entry derivation reads (billing-state.md Section 2, refresh.md Section 2). */
+/** Everything entry derivation reads (specs/billing-state.md#status, specs/refresh.md#cache). */
 export interface ProviderEntryInput {
   provider: string;
   now: number;
@@ -240,20 +239,20 @@ export interface ProviderEntryInput {
   failure: ReasonCode | null;
 }
 
-/** The configured percent thresholds (config-file.md Section 2, billing-state.md Section 5). */
+/** The configured percent thresholds (specs/config-file.md#keys, specs/billing-state.md#severity). */
 export interface SeverityThresholds {
   low: number;
   critical: number;
 }
 
-/** Thresholds used when none are configured (config-file.md Section 2). */
+/** Thresholds used when none are configured (specs/config-file.md#keys). */
 export const DEFAULT_SEVERITY_THRESHOLDS: SeverityThresholds = { low: 75, critical: 90 };
 
-/** Longest vendor string an adapter may copy into a field (billing-state.md Section 7). */
+/** Longest vendor string an adapter may copy into a field (specs/billing-state.md#content-restrictions). */
 const VENDOR_STRING_LENGTH = 64;
 
 /**
- * Clean a vendor string an adapter spec names (billing-state.md Section 7): control
+ * Clean a vendor string an adapter spec names (specs/billing-state.md#content-restrictions): control
  * characters removed, trimmed, cut to 64 Unicode code points; `null` when absent. Adapters
  * apply it before returning their result.
  *
@@ -267,13 +266,13 @@ export function cleanVendorString(value: unknown): string | null {
   return cut === "" ? null : cut;
 }
 
-/** A finite vendor number, else `null` (billing-state.md Section 7). */
+/** A finite vendor number, else `null` (specs/billing-state.md#content-restrictions). */
 export function finiteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /**
- * The percent a limit window consumed (billing-state.md Section 3): rule 1 takes `captured`
+ * The percent a limit window consumed (specs/billing-state.md#limit-window): rule 1 takes `captured`
  * when it is a finite number ≥ 0; rules 2–4 derive it from `used` and `limit`.
  */
 export function derivePercent(
@@ -308,7 +307,7 @@ function gravest(severities: readonly Severity[]): Severity {
   return result;
 }
 
-/** Limit window severity (billing-state.md Section 5); an adapter-spec override wins. */
+/** Limit window severity (specs/billing-state.md#severity); an adapter-spec override wins. */
 export function limitWindowSeverity(
   percent: number | null,
   thresholds: SeverityThresholds,
@@ -322,7 +321,7 @@ export function limitWindowSeverity(
   return "ok";
 }
 
-/** Balance item severity (billing-state.md Section 5); an adapter-spec override wins. */
+/** Balance item severity (specs/billing-state.md#severity); an adapter-spec override wins. */
 export function balanceSeverity(
   amount: number,
   lowBalance: number | null,
@@ -358,7 +357,7 @@ function severityOfFacets(
   return gravest(severities);
 }
 
-/** Provider severity (billing-state.md Section 5). */
+/** Provider severity (specs/billing-state.md#severity). */
 export function providerSeverity(
   status: Status,
   limits: Facet<LimitWindow[]>,
@@ -367,7 +366,7 @@ export function providerSeverity(
   return severityOfFacets(status, limits, balance, (window) => window.models === null);
 }
 
-/** Model severity (billing-state.md Section 5). */
+/** Model severity (specs/billing-state.md#severity). */
 export function modelSeverity(
   status: Status,
   limits: Facet<LimitWindow[]>,
@@ -419,7 +418,7 @@ function modelRecords(
 
 /**
  * The capture a cache entry serves: one younger than the serving age
- * `max(3600 seconds, freshness period)` (refresh.md Section 2, billing-state.md Section 2).
+ * `max(3600 seconds, freshness period)` (specs/refresh.md#cache, specs/billing-state.md#status).
  */
 function servedCapture(
   capture: Capture | null,
@@ -436,7 +435,7 @@ function deriveLimitWindow(
   thresholds: SeverityThresholds,
   now: number,
 ): LimitWindow {
-  // Section 3: past its reset, a window's captured usage no longer holds.
+  // specs/billing-state.md#limit-window: past its reset, a window's captured usage no longer holds.
   const reset = window.resetsAt !== null && window.resetsAt <= now;
   const used = reset ? null : window.used;
   const percent = reset ? null : derivePercent(window.used, window.limit, window.percent);
@@ -513,7 +512,7 @@ function balanceFacet(
 
 /**
  * Derive a provider entry from the cache state, configuration, inventory prices, and the
- * current time (billing-state.md Sections 1–5, refresh.md Section 2).
+ * current time (specs/billing-state.md#provider-entry, specs/billing-state.md#status, specs/billing-state.md#limit-window, specs/billing-state.md#balance, specs/billing-state.md#severity, specs/refresh.md#cache).
  */
 export function deriveProviderEntry(input: ProviderEntryInput): ProviderEntry {
   const { provider, models, adapter, settings, thresholds, now } = input;

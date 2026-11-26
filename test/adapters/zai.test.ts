@@ -136,7 +136,7 @@ async function quotaRun(body: string, clock = NOW): Promise<AdapterSuccess> {
   return success(await zai.run(h.deps, h.signal));
 }
 
-test("profile constants (Section 1)", () => {
+test("profile constants (specs/adapter-zai.md#constants)", () => {
   assert.equal(zai.id, "zai");
   assert.equal(zai.providerOrigin, "https://api.z.ai");
   assert.deepEqual(zai.hostAllowlist, ["https://api.z.ai"]);
@@ -144,7 +144,7 @@ test("profile constants (Section 1)", () => {
   assert.equal(zai.freshnessSeconds, 300);
 });
 
-test("the recorded success fixtures yield all three facets (Sections 2-5)", async () => {
+test("the recorded success fixtures yield all three facets (specs/adapter-zai.md#requests, specs/adapter-zai.md#limits, specs/adapter-zai.md#plan, specs/adapter-zai.md#balance)", async () => {
   const h = harness(routed(recorded()));
   const result = success(await zai.run(h.deps, h.signal));
 
@@ -183,7 +183,7 @@ test("the recorded success fixtures yield all three facets (Sections 2-5)", asyn
   assert.equal("captureReason" in result, false);
 });
 
-test("each request is one GET of Section 2 with only the listed header", async () => {
+test("each request is one GET of specs/adapter-zai.md#requests with only the listed header", async () => {
   const h = harness(routed(recorded()));
   await zai.run(h.deps, h.signal);
 
@@ -198,13 +198,13 @@ test("each request is one GET of Section 2 with only the listed header", async (
   }
 });
 
-test("a missing credential is a whole failure without a request (contract Section 2)", async () => {
+test("a missing credential is a whole failure without a request (contract specs/adapter-zai.md#requests)", async () => {
   const h = harness(routed(recorded()), { credentials: async () => undefined });
   assert.deepEqual(await zai.run(h.deps, h.signal), { reason: "no-credentials" });
   assert.equal(h.requests.length, 0);
 });
 
-test("each transport failure makes the facets it feeds unavailable (Section 2)", async () => {
+test("each transport failure makes the facets it feeds unavailable (specs/adapter-zai.md#requests)", async () => {
   const cases: Array<{ name: string; failure: TransportOutcome; retryAfter?: number }> = [
     { name: "network", failure: { reason: "network" } },
     { name: "timeout", failure: { reason: "timeout" } },
@@ -234,21 +234,21 @@ test("each transport failure makes the facets it feeds unavailable (Section 2)",
   }
 });
 
-test("a failed quota request leaves the plan to the plan request (Section 4)", async () => {
+test("a failed quota request leaves the plan to the plan request (specs/adapter-zai.md#plan)", async () => {
   const h = harness(routed({ ...recorded(), [QUOTA]: { reason: "http-403", status: 403 } }));
   const result = success(await zai.run(h.deps, h.signal));
   assert.deepEqual(result.facets.plan, { state: "known", value: "GLM Coding Pro" });
   assert.equal(limitsReason(result), "http-403");
 });
 
-test("a failed plan request falls back to the quota level (Section 4)", async () => {
+test("a failed plan request falls back to the quota level (specs/adapter-zai.md#plan)", async () => {
   const h = harness(routed({ ...recorded(), [PLAN]: { reason: "http-403", status: 403 } }));
   const result = success(await zai.run(h.deps, h.signal));
   assert.deepEqual(result.facets.plan, { state: "known", value: "pro" });
   assert.equal(limitWindows(result).length, 2);
 });
 
-test("both plan sources failing leaves the plan with the plan request's reason (Section 4)", async () => {
+test("both plan sources failing leaves the plan with the plan request's reason (specs/adapter-zai.md#plan)", async () => {
   const h = harness(
     routed({
       ...recorded(),
@@ -261,7 +261,7 @@ test("both plan sources failing leaves the plan with the plan request's reason (
   assert.deepEqual(result.firstFailure, { reason: "http-error" });
 });
 
-test("a plan request that returns no VALID plan is empty-response (Section 4)", async () => {
+test("a plan request that returns no VALID plan is empty-response (specs/adapter-zai.md#plan)", async () => {
   const bodies = [
     '{"code":200,"success":true,"data":[]}',
     '{"code":200,"success":true,"data":[{"productName":"GLM Coding Pro","status":"EXPIRED"}]}',
@@ -295,7 +295,7 @@ test("a plan VALID entry falls back to the quota level when it has no productNam
   });
 });
 
-test("a plan productName is cleaned and cut to 64 code points (billing-state.md Section 7)", async () => {
+test("a plan productName is cleaned and cut to 64 code points (specs/billing-state.md#content-restrictions)", async () => {
   const name = "\u0007  GLM Coding Pro  " + "y".repeat(80);
   const h = harness(
     routed({
@@ -314,7 +314,7 @@ test("a plan productName is cleaned and cut to 64 code points (billing-state.md 
   assert.equal(Array.from(value).length, 64);
 });
 
-test("the balance request's failure makes balance unavailable with its reason (Section 5)", async () => {
+test("the balance request's failure makes balance unavailable with its reason (specs/adapter-zai.md#balance)", async () => {
   const h = harness(
     routed({ ...recorded(), [BALANCE]: { reason: "http-429", status: 429, retryAfter: 9 } }),
   );
@@ -323,7 +323,7 @@ test("the balance request's failure makes balance unavailable with its reason (S
   assert.deepEqual(result.firstFailure, { reason: "http-429", retryAfter: 9 });
 });
 
-test("the balance item is availableBalance in an assumed USD (Section 5)", async () => {
+test("the balance item is availableBalance in an assumed USD (specs/adapter-zai.md#balance)", async () => {
   for (const [numbers, amount] of [
     ['"availableBalance":0E-9', 0],
     ['"availableBalance":-3.25', -3.25],
@@ -337,7 +337,7 @@ test("the balance item is availableBalance in an assumed USD (Section 5)", async
   }
 });
 
-test("a non-numeric availableBalance is bad-response (Section 5)", async () => {
+test("a non-numeric availableBalance is bad-response (specs/adapter-zai.md#balance)", async () => {
   for (const data of [
     '{"availableBalance":"12.5"}',
     '{"availableBalance":1e400}',
@@ -354,7 +354,7 @@ test("a non-numeric availableBalance is bad-response (Section 5)", async () => {
   }
 });
 
-test("a body that is not an object is bad-response (Section 2)", async () => {
+test("a body that is not an object is bad-response (specs/adapter-zai.md#requests)", async () => {
   for (const body of [
     "<html>error</html>",
     "",
@@ -373,7 +373,7 @@ test("a body that is not an object is bad-response (Section 2)", async () => {
   }
 });
 
-test("an envelope that reports failure is vendor-error, even with HTTP 200 (Section 2)", async () => {
+test("an envelope that reports failure is vendor-error, even with HTTP 200 (specs/adapter-zai.md#requests)", async () => {
   for (const body of [
     fixture("envelope-error.json"),
     '{"code":200,"success":false}',
@@ -390,7 +390,7 @@ test("an envelope that reports failure is vendor-error, even with HTTP 200 (Sect
   }
 });
 
-test("a successful quota request without windows is empty-response (Section 3)", async () => {
+test("a successful quota request without windows is empty-response (specs/adapter-zai.md#limits)", async () => {
   for (const body of [
     '{"code":200,"success":true}',
     '{"code":200,"success":true,"data":{}}',
@@ -405,7 +405,7 @@ test("a successful quota request without windows is empty-response (Section 3)",
   }
 });
 
-test("quota elements map to the Section 3 windows", async () => {
+test("quota elements map to the specs/adapter-zai.md#limits windows", async () => {
   const result = await quotaRun(
     JSON.stringify({
       code: 200,
@@ -487,7 +487,7 @@ test("the five-hour window defaults to 18000 seconds without a numeric number", 
   assert.equal(limitWindows(result)[0]?.windowSeconds, 18000);
 });
 
-test("non-numeric window fields are null (Section 3)", async () => {
+test("non-numeric window fields are null (specs/adapter-zai.md#limits)", async () => {
   const result = await quotaRun(
     '{"code":200,"success":true,"data":{"limits":[{"type":"TOKENS_LIMIT","unit":6,"number":1e400,"usage":1e400,"currentValue":"5","percentage":1e400,"nextResetTime":"1794960000000"}]}}',
   );
@@ -505,7 +505,7 @@ test("non-numeric window fields are null (Section 3)", async () => {
   });
 });
 
-test("a TIME_LIMIT reset uses the first instant of the next month in UTC (Section 3)", async () => {
+test("a TIME_LIMIT reset uses the first instant of the next month in UTC (specs/adapter-zai.md#limits)", async () => {
   const body =
     '{"code":200,"success":true,"data":{"limits":[{"type":"TIME_LIMIT","usage":2000,"currentValue":20}]}}';
   const decemberHarness = harness(routed({ ...recorded(), [QUOTA]: ok(body) }), {
@@ -520,7 +520,7 @@ test("a TIME_LIMIT reset uses the first instant of the next month in UTC (Sectio
   assert.equal(limitWindows(withReset)[0]?.resetsAt, 777);
 });
 
-test("the tools fixture maps the monthly lane and a tokens five-hour window (Section 3)", async () => {
+test("the tools fixture maps the monthly lane and a tokens five-hour window (specs/adapter-zai.md#limits)", async () => {
   const h = harness(routed({ ...recorded(), [QUOTA]: ok(fixture("quota-limit-tools.json")) }));
   const result = success(await zai.run(h.deps, h.signal));
   const windows = limitWindows(result);
@@ -533,7 +533,7 @@ test("the tools fixture maps the monthly lane and a tokens five-hour window (Sec
   );
 });
 
-test("all three requests failing keeps the facets' own reasons (Section 2)", async () => {
+test("all three requests failing keeps the facets' own reasons (specs/adapter-zai.md#requests)", async () => {
   const h = harness(
     routed({
       [QUOTA]: { reason: "http-429", status: 429, retryAfter: 5 },
@@ -548,7 +548,7 @@ test("all three requests failing keeps the facets' own reasons (Section 2)", asy
   assert.deepEqual(result.firstFailure, { reason: "http-429", retryAfter: 5 });
 });
 
-test("firstFailure follows issue order, not completion order (contract Section 2)", async () => {
+test("firstFailure follows issue order, not completion order (contract specs/adapter-zai.md#requests)", async () => {
   const pending = new Map<string, (outcome: TransportOutcome) => void>();
   const h = harness((request) => {
     const suffix = [QUOTA, PLAN, BALANCE].find((each) => request.url.endsWith(each));
@@ -575,7 +575,7 @@ test("firstFailure follows issue order, not completion order (contract Section 2
   assert.deepEqual(result.firstFailure, { reason: "http-429", retryAfter: 17 });
 });
 
-test("hostile responses resolve and never reject (contract Section 2)", async () => {
+test("hostile responses resolve and never reject (contract specs/adapter-zai.md#requests)", async () => {
   const bodies = [
     "",
     "null",

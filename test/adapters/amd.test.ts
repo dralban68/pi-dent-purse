@@ -13,7 +13,7 @@ import type { AdapterResult, AdapterSuccess, LimitWindowCapture } from "../../li
 /** Fixed clock: epoch milliseconds every test starts from. */
 const NOW = 1_800_000_000_000;
 
-/** The distance from an observation to the rpm window's reset, in milliseconds (Section 3). */
+/** The distance from an observation to the rpm window's reset, in milliseconds (specs/adapter-amd.md#limits). */
 const RPM_WINDOW_MS = 60_000;
 
 /** A 200 response, recorded so a request would show up; the adapter must issue none. */
@@ -66,7 +66,7 @@ function success(result: AdapterResult): AdapterSuccess {
   return result;
 }
 
-/** The budget window as the adapter must report it (Section 3). */
+/** The budget window as the adapter must report it (specs/adapter-amd.md#limits). */
 function budgetWindow(
   used: number | null,
   limit: number,
@@ -87,7 +87,7 @@ function budgetWindow(
   };
 }
 
-/** The rpm window as the adapter must report it (Section 3). */
+/** The rpm window as the adapter must report it (specs/adapter-amd.md#limits). */
 function rpmWindow(used: number | null, limit: number, observedAt: number): LimitWindowCapture {
   return {
     id: "rpm",
@@ -103,7 +103,7 @@ function rpmWindow(used: number | null, limit: number, observedAt: number): Limi
   };
 }
 
-test("profile constants (Section 1)", () => {
+test("profile constants (specs/adapter-amd.md#constants)", () => {
   assert.equal(amd.id, "amd");
   assert.equal(amd.providerOrigin, "https://api.tokenlab.amd.com");
   assert.deepEqual(amd.hostAllowlist, []);
@@ -111,7 +111,7 @@ test("profile constants (Section 1)", () => {
   assert.equal(amd.freshnessSeconds, 60);
 });
 
-test("observeAmdHeaders reads the six headers case-insensitively and trimmed (Section 2)", () => {
+test("observeAmdHeaders reads the six headers case-insensitively and trimmed (specs/adapter-amd.md#header-observations)", () => {
   assert.deepEqual(
     observeAmdHeaders(
       {
@@ -133,7 +133,7 @@ test("observeAmdHeaders reads the six headers case-insensitively and trimmed (Se
   );
 });
 
-test("an absent, empty, or non-numeric header value is null (Section 2)", () => {
+test("an absent, empty, or non-numeric header value is null (specs/adapter-amd.md#header-observations)", () => {
   assert.deepEqual(
     observeAmdHeaders(
       {
@@ -153,7 +153,7 @@ test("an absent, empty, or non-numeric header value is null (Section 2)", () => 
   );
 });
 
-test("observeAmdHeaders needs a limit header (Section 2)", () => {
+test("observeAmdHeaders needs a limit header (specs/adapter-amd.md#header-observations)", () => {
   assert.equal(
     observeAmdHeaders(
       {
@@ -179,7 +179,7 @@ const OBSERVED: AmdObservation = {
   rpm: { limit: 60, remaining: 45 },
 };
 
-test("the observation yields the budget and rpm windows, captured when it was observed (Section 3)", async () => {
+test("the observation yields the budget and rpm windows, captured when it was observed (specs/adapter-amd.md#limits)", async () => {
   const harnessed = harness(OBSERVED);
 
   const result = success(await harnessed.run());
@@ -197,7 +197,7 @@ test("the observation yields the budget and rpm windows, captured when it was ob
   assert.equal(harnessed.commands.length, 0);
 });
 
-test("a missing used falls back to limit − remaining (Section 3)", async () => {
+test("a missing used falls back to limit − remaining (specs/adapter-amd.md#limits)", async () => {
   const harnessed = harness({
     observedAt: NOW - 5000,
     budget: { limit: 20, used: null, remaining: 12.5, resetsAt: null },
@@ -213,7 +213,7 @@ test("a missing used falls back to limit − remaining (Section 3)", async () =>
   assert.equal(result.capturedAt, NOW - 5000);
 });
 
-test("used stays null without the captured usage or both limit and remaining (Section 3)", async () => {
+test("used stays null without the captured usage or both limit and remaining (specs/adapter-amd.md#limits)", async () => {
   const harnessed = harness({
     observedAt: NOW,
     budget: { limit: 20, used: null, remaining: null, resetsAt: null },
@@ -228,7 +228,7 @@ test("used stays null without the captured usage or both limit and remaining (Se
   });
 });
 
-test("a window whose limit is null is omitted (Section 3)", async () => {
+test("a window whose limit is null is omitted (specs/adapter-amd.md#limits)", async () => {
   const cases: readonly (readonly [AmdObservation, readonly LimitWindowCapture[]])[] = [
     [
       {
@@ -254,7 +254,7 @@ test("a window whose limit is null is omitted (Section 3)", async () => {
   }
 });
 
-test("an observation with neither limit is not-observed (Section 3)", async () => {
+test("an observation with neither limit is not-observed (specs/adapter-amd.md#limits)", async () => {
   const harnessed = harness({
     observedAt: NOW,
     budget: { limit: null, used: 5, remaining: 15, resetsAt: null },
@@ -267,7 +267,7 @@ test("an observation with neither limit is not-observed (Section 3)", async () =
   });
 });
 
-test("without an observation limits is not-observed (Section 3)", async () => {
+test("without an observation limits is not-observed (specs/adapter-amd.md#limits)", async () => {
   const harnessed = harness();
 
   assert.deepEqual(await harnessed.run(), {

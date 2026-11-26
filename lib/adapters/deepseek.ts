@@ -5,10 +5,10 @@
  * request goes through the injected transport.
  *
  * The balance request is the adapter's only request. A balance problem — a failed request, a
- * body that is not JSON, a body violating the shape of Section 2, or no usable item — makes the
+ * body that is not JSON, a body violating the shape of specs/adapter-deepseek.md#balance, or no usable item — makes the
  * `balance` facet `unavailable` with its reason; the `limits` facet is known in every result
- * (Section 3). A failed request, or a `bad-response` body, is the result's `firstFailure`
- * (adapter-contract.md Section 2).
+ * (specs/adapter-deepseek.md#limits). A failed request, or a `bad-response` body, is the result's `firstFailure`
+ * (specs/adapter-contract.md#boundary).
  */
 
 import type { Adapter, AdapterDependencies, TransportFailure } from "../adapter.ts";
@@ -23,22 +23,22 @@ import type {
 } from "../state.ts";
 import { finiteNumber } from "../state.ts";
 
-/** The provider origin and the only allowed origin (Section 1). */
+/** The provider origin and the only allowed origin (specs/adapter-deepseek.md#constants). */
 const PROVIDER_ORIGIN = "https://api.deepseek.com";
 
-/** The balance endpoint (Section 2). */
+/** The balance endpoint (specs/adapter-deepseek.md#balance). */
 const BALANCE_URL = "https://api.deepseek.com/user/balance";
 
-/** Maximum bytes of one response body (Section 1). */
+/** Maximum bytes of one response body (specs/adapter-deepseek.md#constants). */
 const BODY_CAP_BYTES = 16 * 1024;
 
-/** An ISO 4217 code as the vendor sends it (Section 2). */
+/** An ISO 4217 code as the vendor sends it (specs/adapter-deepseek.md#balance). */
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
-/** A money amount as the vendor sends it: a decimal string, not a JSON number (Section 2). */
+/** A money amount as the vendor sends it: a decimal string, not a JSON number (specs/adapter-deepseek.md#balance). */
 const AMOUNT_PATTERN = /^-?[0-9]+(\.[0-9]+)?$/;
 
-/** One documented concurrency limit before its per-result copy (Section 3). */
+/** One documented concurrency limit before its per-result copy (specs/adapter-deepseek.md#limits). */
 interface DocumentedLimit {
   id: string;
   label: string;
@@ -46,7 +46,7 @@ interface DocumentedLimit {
   models: readonly string[];
 }
 
-/** The documented concurrency limits (Section 3), in the spec's order. */
+/** The documented concurrency limits (specs/adapter-deepseek.md#limits), in the spec's order. */
 const DOCUMENTED_LIMITS: readonly DocumentedLimit[] = [
   {
     id: "concurrency-deepseek-flash",
@@ -62,7 +62,7 @@ const DOCUMENTED_LIMITS: readonly DocumentedLimit[] = [
   },
 ];
 
-/** A body that yields balance items, or the reason it yields none (Section 2). */
+/** A body that yields balance items, or the reason it yields none (specs/adapter-deepseek.md#balance). */
 type BalanceOutcome = { items: BalanceItemCapture[] } | { reason: ReasonCode };
 
 /** Whether `value` is a JSON object (not `null`, not an array). */
@@ -70,7 +70,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Parse a response body; `null` when it is not JSON (adapter-contract.md Section 4). */
+/** Parse a response body; `null` when it is not JSON (specs/adapter-contract.md#transport). */
 function parseJson(body: string): unknown {
   try {
     return JSON.parse(body);
@@ -79,7 +79,7 @@ function parseJson(body: string): unknown {
   }
 }
 
-/** The documented concurrency limits as limit windows (Section 3). */
+/** The documented concurrency limits as limit windows (specs/adapter-deepseek.md#limits). */
 function documentedLimits(): LimitWindowCapture[] {
   return DOCUMENTED_LIMITS.map((limit) => ({
     id: limit.id,
@@ -96,7 +96,7 @@ function documentedLimits(): LimitWindowCapture[] {
 }
 
 /**
- * The balance items a parsed body yields (Section 2): one per distinct currency that matches
+ * The balance items a parsed body yields (specs/adapter-deepseek.md#balance): one per distinct currency that matches
  * the currency pattern and whose `total_balance` string matches the amount pattern, in body
  * order, the first of a repeated currency kept; `empty-response` when there is none.
  * `is_available` `false` overrides every item's severity to `exhausted`.
@@ -132,7 +132,7 @@ function balanceItems(body: unknown): BalanceOutcome {
   return { items };
 }
 
-/** A transport failure as the result's `firstFailure` (adapter-contract.md Section 2). */
+/** A transport failure as the result's `firstFailure` (specs/adapter-contract.md#boundary). */
 function adapterFailure(failure: TransportFailure): AdapterFailure {
   return failure.retryAfter === undefined
     ? { reason: failure.reason }
@@ -141,7 +141,7 @@ function adapterFailure(failure: TransportFailure): AdapterFailure {
 
 /**
  * A result whose balance facet is `unavailable` with `reason`. A `bad-response` body makes the
- * request a failed one (adapter-contract.md Section 2); an `empty-response` body does not.
+ * request a failed one (specs/adapter-contract.md#boundary); an `empty-response` body does not.
  */
 function withUnavailableBalance(reason: ReasonCode): AdapterSuccess {
   const failed = reason === "bad-response";
@@ -154,9 +154,9 @@ function withUnavailableBalance(reason: ReasonCode): AdapterSuccess {
   };
 }
 
-/** One refresh: checks, the balance request, then the mapping (Sections 2–3). */
+/** One refresh: checks, the balance request, then the mapping (specs/adapter-deepseek.md#balance, specs/adapter-deepseek.md#limits). */
 async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<AdapterResult> {
-  // adapter-contract.md Section 3 checks ran before `run`; any credential type is accepted.
+  // specs/adapter-contract.md#credentials checks ran before `run`; any credential type is accepted.
   const credentials = await deps.credentials();
   if (credentials === undefined) return { reason: "no-credentials" };
   const apiKey = credentials.apiKey;
@@ -190,10 +190,10 @@ async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<
 }
 
 /**
- * The DeepSeek adapter (Section 1): id `deepseek`, provider origin and host allowlist
+ * The DeepSeek adapter (specs/adapter-deepseek.md#constants): id `deepseek`, provider origin and host allowlist
  * `https://api.deepseek.com`, freshness period 300 seconds, exposed facets `balance` and
  * `limits`. Must not throw across the boundary; an unexpected exception is `internal`
- * (adapter-contract.md Section 2).
+ * (specs/adapter-contract.md#boundary).
  */
 export const deepseek: Adapter = {
   id: "deepseek",

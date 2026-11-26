@@ -10,16 +10,16 @@
 import type { Refresher, RefreshMode, Timers } from "./refresh.ts";
 import type { ProviderEntry } from "./state.ts";
 
-/** The consumer → service channel (Section 1). */
+/** The consumer → service channel (specs/query-protocol.md#channels). */
 export const QUERY_CHANNEL = "purse:query:v1";
 
-/** A provider id (Section 2); the pattern is compiled with the `u` flag. */
+/** A provider id (specs/query-protocol.md#request); the pattern is compiled with the `u` flag. */
 const PROVIDER_ID = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/u;
 
-/** The reply status values (Section 3). */
+/** The reply status values (specs/query-protocol.md#service-obligations). */
 export type QueryStatus = "ok" | "not-ready" | "bad-request" | "cancelled";
 
-/** A reply (Section 4). */
+/** A reply (specs/query-protocol.md#reply). */
 export interface QueryReply {
   protocol: 1;
   status: QueryStatus;
@@ -27,10 +27,10 @@ export interface QueryReply {
   providers: Record<string, ProviderEntry>;
 }
 
-/** The offer callback a request carries (Section 2). */
+/** The offer callback a request carries (specs/query-protocol.md#request). */
 export type Respond = (reply: Promise<QueryReply>) => boolean;
 
-/** A request (Section 2). Every field may hold any value: the payload is untrusted. */
+/** A request (specs/query-protocol.md#request). Every field may hold any value: the payload is untrusted. */
 export interface QueryRequest {
   providers?: string[];
   mode?: RefreshMode;
@@ -126,8 +126,8 @@ type Parsed =
     };
 
 /**
- * Reads a payload per Section 2: a payload that is not an object or whose `respond` is not a
- * function is ignored; any other field that violates Section 2 makes the request invalid.
+ * Reads a payload per specs/query-protocol.md#request: a payload that is not an object or whose `respond` is not a
+ * function is ignored; any other field that violates specs/query-protocol.md#request makes the request invalid.
  * Unknown fields are ignored.
  */
 function parseRequest(payload: unknown): Parsed {
@@ -154,7 +154,7 @@ function parseRequest(payload: unknown): Parsed {
       const ids: string[] = [];
       for (const provider of providers) {
         if (typeof provider !== "string") return { kind: "invalid", respond };
-        // Section 2: an id outside the pattern is not served and has no entry.
+        // specs/query-protocol.md#request: an id outside the pattern is not served and has no entry.
         if (PROVIDER_ID.test(provider)) ids.push(provider);
       }
       parsedProviders = ids;
@@ -199,12 +199,12 @@ function compareIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-/** Unique provider ids, sorted for stability; duplicates collapse (Section 2). */
+/** Unique provider ids, sorted for stability; duplicates collapse (specs/query-protocol.md#request). */
 function sortedUnique(ids: readonly string[]): string[] {
   return [...new Set(ids)].toSorted(compareIds);
 }
 
-/** A deep copy, so a reply shares no state with the refresher or another reply (Section 3). */
+/** A deep copy, so a reply shares no state with the refresher or another reply (specs/query-protocol.md#service-obligations). */
 function cloneEntry(entry: ProviderEntry): ProviderEntry {
   try {
     return structuredClone(entry);
@@ -268,7 +268,7 @@ export function createQueryHandler(dependencies: QueryHandlerDependencies): Quer
         detach = null;
       }
       if (link !== null) {
-        // Releases the refresher's waiters; it never aborts a refresh (refresh.md Section 3).
+        // Releases the refresher's waiters; it never aborts a refresh (specs/refresh.md#refresh).
         link.abort();
         link = null;
       }
@@ -336,7 +336,7 @@ export function createQueryHandler(dependencies: QueryHandlerDependencies): Quer
         return;
       }
 
-      // A non-accepting offer stops the service (Section 3): no refresh, no listener on the
+      // A non-accepting offer stops the service (specs/query-protocol.md#service-obligations): no refresh, no listener on the
       // signal. The reply still settles at once, with entries as they stand.
       if (!accepted) {
         finish("ok");

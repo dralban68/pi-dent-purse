@@ -19,10 +19,10 @@ owned by [adapter-contract.md](adapter-contract.md).
 credential type is accepted: the adapter has no credential check of its own.
 
 - A failed request leaves `balance` `unavailable` with its reason; status 402 is an
-  `http-error` like any other ([adapter-contract.md](adapter-contract.md), Section 4).
+  `http-error` like any other ([adapter-contract.md, transport](adapter-contract.md#transport)).
 - A body that is not an object with an array `balance_infos` is `bad-response`: `balance` is
   `unavailable` with it, and the request failed
-  ([adapter-contract.md](adapter-contract.md), Section 2).
+  ([adapter-contract.md, boundary](adapter-contract.md#boundary)).
 - Each element whose `currency` matches the [ECMAScript] pattern `^[A-Z]{3}$` and whose `total_balance` string matches
   `^-?[0-9]+(\.[0-9]+)?$` and converts to a finite number yields one item: `amount` = that
   number, `currency`,
@@ -44,7 +44,7 @@ windows, their `models` exactly as written whether or not the inventory has thos
 
 ## 4. Price schedule {#price-schedule}
 
-The adapter's built-in price schedule ([prices.md](prices.md), Section 3) is the off-peak
+The adapter's built-in price schedule ([prices.md, schedule](prices.md#schedule)) is the off-peak
 discount, multiplier `0.5`, time zone UTC, windows:
 
 | `days`        | `from`  | `to`    |

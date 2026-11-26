@@ -4,9 +4,9 @@
  * inference responses. Shared behavior is owned by specs/adapter-contract.md.
  *
  * The module performs no I/O: transport, credentials, clock, and observations arrive as
- * dependencies (adapter-contract.md Section 2). Percent and severity are derived after this
- * adapter returns (billing-state.md Sections 3 and 5); a window carries the raw vendor values
- * the spec names (adapter-anthropic.md Section 3).
+ * dependencies (specs/adapter-contract.md#boundary). Percent and severity are derived after this
+ * adapter returns (specs/billing-state.md#limit-window, specs/billing-state.md#severity); a window carries the raw vendor values
+ * the spec names (specs/adapter-anthropic.md#usage-request).
  */
 
 import type {
@@ -28,20 +28,20 @@ import {
 } from "../state.ts";
 import { headerNumber, lowercaseHeaders } from "./headers.ts";
 
-/** The provider origin and host allowlist (adapter-anthropic.md Section 1). */
+/** The provider origin and host allowlist (specs/adapter-anthropic.md#constants). */
 const PROVIDER_ORIGIN = "https://api.anthropic.com";
 const HOST_ALLOWLIST: readonly string[] = [PROVIDER_ORIGIN];
 
-/** The subscription usage endpoint (adapter-anthropic.md Section 3). */
+/** The subscription usage endpoint (specs/adapter-anthropic.md#usage-request). */
 const USAGE_URL = `${PROVIDER_ORIGIN}/api/oauth/usage`;
 
-/** The body cap of one response body, 64 KiB (adapter-anthropic.md Section 1). */
+/** The body cap of one response body, 64 KiB (specs/adapter-anthropic.md#constants). */
 const USAGE_BODY_CAP = 64 * 1024;
 
-/** The largest age of a header observation the fallback may use, 3600 seconds (Section 4). */
+/** The largest age of a header observation the fallback may use, 3600 seconds (specs/adapter-anthropic.md#header-observations). */
 const OBSERVATION_MAX_AGE_MS = 3600 * 1000;
 
-/** One window of a header observation (Section 4). */
+/** One window of a header observation (specs/adapter-anthropic.md#header-observations). */
 export interface ObservedWindow {
   /** Percent 0–100; `null` when unobserved. */
   percent: number | null;
@@ -49,7 +49,7 @@ export interface ObservedWindow {
   resetsAt: number | null;
 }
 
-/** A header observation (Section 4). */
+/** A header observation (specs/adapter-anthropic.md#header-observations). */
 export interface HeaderObservation {
   /** Epoch milliseconds when recorded. */
   observedAt: number;
@@ -57,7 +57,7 @@ export interface HeaderObservation {
   weekly: ObservedWindow;
 }
 
-/** A provider-wide window the endpoint body maps to (adapter-anthropic.md Section 3). */
+/** A provider-wide window the endpoint body maps to (specs/adapter-anthropic.md#usage-request). */
 interface WindowMapping {
   /** The body key holding the window. */
   key: string;
@@ -71,13 +71,13 @@ const WINDOW_MAPPINGS: readonly WindowMapping[] = [
   { key: "seven_day", id: "weekly", label: "7d", windowSeconds: 604800 },
 ];
 
-/** The kind of `limits` element that carries a separately measured model group (Section 3.1). */
+/** The kind of `limits` element that carries a separately measured model group (specs/adapter-anthropic.md#scoped-windows). */
 const SCOPED_KIND = "weekly_scoped";
 
-/** The window length of a scoped weekly window, 604800 seconds (Section 3.1). */
+/** The window length of a scoped weekly window, 604800 seconds (specs/adapter-anthropic.md#scoped-windows). */
 const WEEKLY_SECONDS = 604800;
 
-/** The windows the header fallback reports (Section 4). */
+/** The windows the header fallback reports (specs/adapter-anthropic.md#header-observations). */
 const OBSERVED_WINDOWS = {
   fiveHour: { id: "five-hour", label: "5h", windowSeconds: 18000 },
   weekly: { id: "weekly", label: "7d", windowSeconds: 604800 },
@@ -91,17 +91,17 @@ type UsageOutcome =
       firstFailure?: AdapterFailure;
     }
   | {
-      /** The failure that stands (Section 3). */
+      /** The failure that stands (specs/adapter-anthropic.md#usage-request). */
       failure: AdapterFailure;
       firstFailure: AdapterFailure;
     };
 
-/** A JSON object, as opposed to `null`, an array, or a primitive (Section 3). */
+/** A JSON object, as opposed to `null`, an array, or a primitive (specs/adapter-anthropic.md#usage-request). */
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether `value` is one window of a header observation (Section 4). */
+/** Whether `value` is one window of a header observation (specs/adapter-anthropic.md#header-observations). */
 function isObservedWindow(value: unknown): value is ObservedWindow {
   if (!isObject(value)) return false;
   const percent = value["percent"];
@@ -112,7 +112,7 @@ function isObservedWindow(value: unknown): value is ObservedWindow {
   );
 }
 
-/** Whether `value` is a header observation this adapter recorded (Section 4). */
+/** Whether `value` is a header observation this adapter recorded (specs/adapter-anthropic.md#header-observations). */
 function isHeaderObservation(value: unknown): value is HeaderObservation {
   if (!isObject(value)) return false;
   return (
@@ -122,14 +122,14 @@ function isHeaderObservation(value: unknown): value is HeaderObservation {
   );
 }
 
-/** A request failure as the adapter reports it (adapter-contract.md Section 2). */
+/** A request failure as the adapter reports it (specs/adapter-contract.md#boundary). */
 function failureFrom(failure: TransportFailure): AdapterFailure {
   return failure.retryAfter === undefined
     ? { reason: failure.reason }
     : { reason: failure.reason, retryAfter: failure.retryAfter };
 }
 
-/** The usage body, parsed; `null` when it is not JSON or not an object (Section 3). */
+/** The usage body, parsed; `null` when it is not JSON or not an object (specs/adapter-anthropic.md#usage-request). */
 function parseBody(body: string): Record<string, unknown> | null {
   let parsed: unknown;
   try {
@@ -140,14 +140,14 @@ function parseBody(body: string): Record<string, unknown> | null {
   return isObject(parsed) ? parsed : null;
 }
 
-/** `resets_at` as epoch milliseconds; `null` when absent or unparsable (Section 3). */
+/** `resets_at` as epoch milliseconds; `null` when absent or unparsable (specs/adapter-anthropic.md#usage-request). */
 function epochMillis(value: unknown): number | null {
   if (typeof value !== "string") return null;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** The inventory model ids of the provider whose lowercase form contains `name` (Section 3.1). */
+/** The inventory model ids of the provider whose lowercase form contains `name` (specs/adapter-anthropic.md#scoped-windows). */
 function scopedModels(inventory: readonly InventoryModel[], name: string): string[] {
   return inventory
     .filter((model) => model.id.toLowerCase().includes(name))
@@ -155,7 +155,7 @@ function scopedModels(inventory: readonly InventoryModel[], name: string): strin
 }
 
 /**
- * One `limits` element of a separately measured model group (Section 3.1): its `<name>` and its
+ * One `limits` element of a separately measured model group (specs/adapter-anthropic.md#scoped-windows): its `<name>` and its
  * window, `null` when the element's `models` list is empty; `null` for an element that is not one.
  */
 function scopedWindow(
@@ -190,7 +190,7 @@ function scopedWindow(
   };
 }
 
-/** The separately measured model groups' windows, per `limits` element in body order (Section 3.1). */
+/** The separately measured model groups' windows, per `limits` element in body order (specs/adapter-anthropic.md#scoped-windows). */
 function scopedWindows(
   body: Record<string, unknown>,
   inventory: readonly InventoryModel[],
@@ -208,7 +208,7 @@ function scopedWindows(
   return windows;
 }
 
-/** One provider-wide body window (Section 3); a key that is absent, `null`, or not an object yields none. */
+/** One provider-wide body window (specs/adapter-anthropic.md#usage-request); a key that is absent, `null`, or not an object yields none. */
 function windowFrom(mapping: WindowMapping, window: Record<string, unknown>): LimitWindowCapture {
   return {
     id: mapping.id,
@@ -224,7 +224,7 @@ function windowFrom(mapping: WindowMapping, window: Record<string, unknown>): Li
   };
 }
 
-/** The windows the usage body maps to: provider-wide, then scoped (Section 3). */
+/** The windows the usage body maps to: provider-wide, then scoped (specs/adapter-anthropic.md#usage-request). */
 function endpointWindows(
   body: Record<string, unknown>,
   inventory: readonly InventoryModel[],
@@ -238,7 +238,7 @@ function endpointWindows(
   return windows;
 }
 
-/** One observed window (Section 4): observed values, unobserved ones `null`. */
+/** One observed window (specs/adapter-anthropic.md#header-observations): observed values, unobserved ones `null`. */
 function observedWindow(
   window: ObservedWindow,
   id: string,
@@ -259,7 +259,7 @@ function observedWindow(
   };
 }
 
-/** The header observation's windows, five-hour then weekly (Section 4). */
+/** The header observation's windows, five-hour then weekly (specs/adapter-anthropic.md#header-observations). */
 function observedWindows(observation: HeaderObservation): LimitWindowCapture[] {
   const { fiveHour, weekly } = OBSERVED_WINDOWS;
   return [
@@ -268,14 +268,14 @@ function observedWindows(observation: HeaderObservation): LimitWindowCapture[] {
   ];
 }
 
-/** The latest header observation, when younger than 3600 seconds (Section 4). */
+/** The latest header observation, when younger than 3600 seconds (specs/adapter-anthropic.md#header-observations). */
 function freshObservation(deps: AdapterDependencies): HeaderObservation | undefined {
   const observation = deps.observations.latest();
   if (!isHeaderObservation(observation)) return undefined;
   return deps.clock() - observation.observedAt < OBSERVATION_MAX_AGE_MS ? observation : undefined;
 }
 
-/** One usage request with the listed headers (Section 3). */
+/** One usage request with the listed headers (specs/adapter-anthropic.md#usage-request). */
 function issueUsageRequest(
   token: string,
   deps: AdapterDependencies,
@@ -295,8 +295,8 @@ function issueUsageRequest(
 
 /**
  * Runs the usage request and, on `http-401`, resolves credentials once more and repeats the
- * request once with a differing token (Section 3). When the repeat fails, the `http-401` stands
- * (Section 3: "otherwise, or when the repeat fails, the failure stands").
+ * request once with a differing token (specs/adapter-anthropic.md#usage-request). When the repeat fails, the `http-401` stands
+ * (specs/adapter-anthropic.md#usage-request: "otherwise, or when the repeat fails, the failure stands").
  */
 async function usageRequest(
   token: string,
@@ -333,7 +333,7 @@ async function usageRequest(
   return { body, firstFailure };
 }
 
-/** The result fields a successful run shares (adapter-contract.md Section 2). */
+/** The result fields a successful run shares (specs/adapter-contract.md#boundary). */
 function success(outcome: UsageOutcome, limits: Facet<LimitWindowCapture[]>): AdapterSuccess {
   return {
     facets: { limits },
@@ -341,9 +341,9 @@ function success(outcome: UsageOutcome, limits: Facet<LimitWindowCapture[]>): Ad
   };
 }
 
-/** One refresh (adapter-contract.md Section 2, adapter-anthropic.md Sections 2–4). */
+/** One refresh (specs/adapter-contract.md#boundary, specs/adapter-anthropic.md#authentication, specs/adapter-anthropic.md#usage-request, specs/adapter-anthropic.md#header-observations). */
 async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<AdapterResult> {
-  // adapter-contract.md Section 3 checks ran before `run`; this is the adapter's own (Section 2).
+  // specs/adapter-contract.md#credentials checks ran before `run`; this is the adapter's own (specs/adapter-anthropic.md#authentication).
   const credentials = await deps.credentials();
   if (credentials === undefined) return { reason: "no-credentials" };
   if (!credentials.oauth) return { reason: "unsupported-auth" };
@@ -351,7 +351,7 @@ async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<
   const outcome = await usageRequest(credentials.apiKey, deps, signal);
 
   if ("failure" in outcome) {
-    // adapter-anthropic.md Section 4: an `internal` failure stands even when a fresh
+    // specs/adapter-anthropic.md#header-observations: an `internal` failure stands even when a fresh
     // header observation exists; only other reasons fall back to the observation.
     if (outcome.failure.reason === "internal") return outcome.failure;
     const observation = freshObservation(deps);
@@ -371,7 +371,7 @@ async function refresh(deps: AdapterDependencies, signal: AbortSignal): Promise<
   return success(outcome, { state: "known", value: windows });
 }
 
-/** The headers a header observation reads (adapter-anthropic.md Section 4). */
+/** The headers a header observation reads (specs/adapter-anthropic.md#header-observations). */
 const OBSERVATION_HEADERS = {
   fiveHourUtilization: "anthropic-ratelimit-unified-5h-utilization",
   fiveHourReset: "anthropic-ratelimit-unified-5h-reset",
@@ -380,7 +380,7 @@ const OBSERVATION_HEADERS = {
 } as const;
 
 /**
- * The header observation inference-response headers yield (adapter-anthropic.md Section 4), or
+ * The header observation inference-response headers yield (specs/adapter-anthropic.md#header-observations), or
  * `undefined` when neither utilization header is present. Header names compare
  * case-insensitively. The caller records it only for responses of provider `anthropic`.
  */
@@ -416,7 +416,7 @@ export function observeHeaders(
   };
 }
 
-/** The Anthropic adapter (adapter-anthropic.md Section 1). */
+/** The Anthropic adapter (specs/adapter-anthropic.md#constants). */
 export const anthropic: Adapter = {
   id: "anthropic",
   providerOrigin: PROVIDER_ORIGIN,

@@ -1,7 +1,7 @@
 /**
  * The OpenAI Codex adapter (specs/adapter-openai-codex.md): the ChatGPT subscription usage
  * endpoint read with the OAuth credential. The module performs no I/O; transport, credentials,
- * and clock arrive as dependencies (adapter-contract.md Section 2). `run` never rejects.
+ * and clock arrive as dependencies (specs/adapter-contract.md#boundary). `run` never rejects.
  */
 
 import type { Adapter, AdapterDependencies, TransportOutcome } from "../adapter.ts";
@@ -14,17 +14,17 @@ import {
   type LimitWindowCapture,
 } from "../state.ts";
 
-/** Provider origin and host allowlist (Section 1). */
+/** Provider origin and host allowlist (specs/adapter-openai-codex.md#constants). */
 const PROVIDER_ORIGIN = "https://chatgpt.com";
 const HOST_ALLOWLIST: readonly string[] = [PROVIDER_ORIGIN];
 
-/** The usage endpoint (Section 3). */
+/** The usage endpoint (specs/adapter-openai-codex.md#usage-request). */
 const USAGE_URL = `${PROVIDER_ORIGIN}/backend-api/wham/usage`;
 
-/** Body cap, 16 KiB (Section 1). */
+/** Body cap, 16 KiB (specs/adapter-openai-codex.md#constants). */
 const BODY_CAP = 16 * 1024;
 
-/** The `rate_limit` windows, in order (Section 4). */
+/** The `rate_limit` windows, in order (specs/adapter-openai-codex.md#limits). */
 const WINDOW_MAPPINGS = [
   { key: "primary_window", id: "five-hour", label: "5h", windowSeconds: 18000 },
   { key: "secondary_window", id: "weekly", label: "7d", windowSeconds: 604800 },
@@ -44,7 +44,7 @@ function parseBody(body: string): Record<string, unknown> | null {
   return isObject(parsed) ? parsed : null;
 }
 
-/** The windows of `rate_limit` (Section 4). */
+/** The windows of `rate_limit` (specs/adapter-openai-codex.md#limits). */
 function windows(body: Record<string, unknown>): LimitWindowCapture[] {
   const rateLimit = body["rate_limit"];
   if (!isObject(rateLimit)) return [];

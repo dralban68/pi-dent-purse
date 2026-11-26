@@ -17,13 +17,13 @@ Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
 ## 2. Authentication {#authentication}
 
-After the checks of [adapter-contract.md](adapter-contract.md), Section 3: `oauth` MUST be
+After the checks of [adapter-contract.md, credentials and checks](adapter-contract.md#credentials): `oauth` MUST be
 `true`; otherwise the result is a whole failure with `unsupported-auth` and no request is made.
 The credential is the provider's `apiKey` string, which the host stores as a JSON object:
 it MUST parse as an object whose `token` and `projectId` are strings matching
 `^[\x21-\x7e]+$`; otherwise the result is a whole failure with `unsupported-auth` and no
-request is made. The `token` string is the access token of Sections 3 and 4. The access token
-and the `projectId` MUST NOT appear outside the requests of Sections 3 and 4.
+request is made. The `token` string is the access token of [quota summary](#quota-summary), [plan and credits](#plan-and-credits). The access token
+and the `projectId` MUST NOT appear outside the requests of [quota summary](#quota-summary), [plan and credits](#plan-and-credits).
 
 ## 3. Quota summary {#quota-summary}
 
@@ -35,7 +35,7 @@ body `{}`. A body that is not an object is `bad-response`.
 
 Each object of `groups[]` is a quota pool; each object of its `buckets[]` yields at most one
 window. When a group's `displayName` is a string that survives cleaning
-([billing-state.md](billing-state.md), Section 7), let `<group>` be that cleaned string
+([billing-state.md, content restrictions](billing-state.md#content-restrictions)), let `<group>` be that cleaned string
 lowercased with a single trailing `" models"` or `" model"` removed (and any resulting trailing
 whitespace trimmed), and let its family tokens be the non-empty trimmed parts of splitting
 `<group>` on `" and "`. The group tag is those family tokens joined with `"/"` (absent when no
@@ -54,7 +54,7 @@ applies:
 | otherwise                                                            | none           | `null`          |
 
 - A bucket is skipped when neither its `bucketId` nor its `displayName` is a string that
-  survives cleaning ([billing-state.md](billing-state.md), Section 7), or its
+  survives cleaning ([billing-state.md, content restrictions](billing-state.md#content-restrictions)), or its
   `remainingFraction` is not a finite number in the inclusive range 0 to 1.
 - `id`: the cleaned `bucketId`, else the cleaned `displayName`; a repeated `id` keeps the
   first, in response order.
@@ -70,14 +70,14 @@ applies:
 
 When the request failed, `limits` is `unavailable` with its reason; a status 403 stands for
 the service's refusal to report account quotas to a free-tier subscription, and its
-`http-403` is kept. Otherwise `limits` is `known` when at least one window of Section 3 or
-Section 4 exists, and `unavailable` with `empty-response` when none does.
+`http-403` is kept. Otherwise `limits` is `known` when at least one window of [quota summary](#quota-summary) or
+[plan and credits](#plan-and-credits) exists, and `unavailable` with `empty-response` when none does.
 
 ## 4. Plan and credits {#plan-and-credits}
 
 Second request of a refresh. `POST
 https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist` with the headers of
-Section 3, body exactly
+[quota summary](#quota-summary), body exactly
 `{"metadata":{"ideType":"ANTIGRAVITY","platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI"}}`.
 A body that is not an object is `bad-response`.
 
@@ -99,14 +99,14 @@ window; the service reports one entry per credit kind:
   `endpoint`.
 
 When the request failed, `plan` is `unavailable` with its reason and its credit windows are
-omitted; the windows of Section 3 are kept. The request order of a refresh is Section 3, then
-Section 4; `firstFailure` is the first failure in that order, and both requests are made even
+omitted; the windows of [quota summary](#quota-summary) are kept. The request order of a refresh is [quota summary](#quota-summary), then
+[plan and credits](#plan-and-credits); `firstFailure` is the first failure in that order, and both requests are made even
 when the first fails.
 
 ## 5. Normative references {#references}
 
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, clause
-  5.6: the `resetTime` values of Section 3.
+  5.6: the `resetTime` values of [quota summary](#quota-summary).
 
 ## 6. Specification gaps {#gaps}
 

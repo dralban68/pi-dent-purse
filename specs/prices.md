@@ -1,7 +1,7 @@
 # Prices specification
 
 This document specifies the `price` of each model in a provider entry
-([billing-state.md](billing-state.md), Section 1). Prices come from the inventory and
+([billing-state.md, provider entry](billing-state.md#provider-entry)). Prices come from the inventory and
 configuration only; deriving them MUST NOT issue a request or run a command.
 
 ## 1. Price {#price}
@@ -10,8 +10,8 @@ configuration only; deriving them MUST NOT issue a request or run a command.
 | ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
 | `rates`    | `{ input, output, cacheRead, cacheWrite }`, each number \| `null` | Base rates in USD per million tokens; `null` is unknown.   |
 | `tiers`    | `{ inputTokensAbove, input, output, cacheRead, cacheWrite }[]`    | Rates applying above an input-token count; `[]` when none. |
-| `source`   | `inventory` \| `config` \| `free` \| `unknown`                    | Section 2.                                                 |
-| `schedule` | Schedule \| `null`                                                | Section 3.                                                 |
+| `source`   | `inventory` \| `config` \| `free` \| `unknown`                    | [derivation](#derivation).                                 |
+| `schedule` | Schedule \| `null`                                                | [schedule](#schedule).                                     |
 
 Rates MUST NOT be pre-multiplied by a schedule.
 
@@ -24,7 +24,7 @@ For each inventory model of the provider, in order:
    `tiers` is absent or empty, all rates are `null` and `source` is `unknown`; otherwise rates
    and `tiers` are copied and `source` is `inventory`.
 3. Override: each field present in the provider's `prices.<model id>` configuration
-   ([config-file.md](config-file.md), Section 2), `null` included, replaces its rate; `tiers`
+   ([config-file.md, keys](config-file.md#keys)), `null` included, replaces its rate; `tiers`
    are kept; when any field is present, `source` is `config`.
 4. Schedule: the provider's `schedule` configuration when the key is present (`null` disables);
    otherwise the built-in schedule of the provider's adapter when its spec gives one and the
@@ -46,12 +46,12 @@ time that occurs twice is active at both occurrences, and a boundary that a time
 transition skips takes effect at the transition instant.
 
 Derivation receives only schedules that satisfy this table: configured ones validated per
-[config-file.md](config-file.md), Section 2, and built-in ones as their adapter spec gives them.
+[config-file.md, keys](config-file.md#keys), and built-in ones as their adapter spec gives them.
 
 ## 4. Normative references {#references}
 
 - [IANA TZ] IANA Time Zone Database, any release supported by the host runtime's ECMAScript
-  `Intl` API: the zone names and offsets of Section 3.
+  `Intl` API: the zone names and offsets of [schedule](#schedule).
 
 ## 5. Specification gaps {#gaps}
 

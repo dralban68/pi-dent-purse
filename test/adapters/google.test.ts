@@ -69,7 +69,7 @@ function fixture(name: string): string {
   return readFileSync(new URL(`../fixtures/google/${name}`, import.meta.url), "utf8");
 }
 
-/** Mirrors the transport's status map (adapter-contract.md Section 4). */
+/** Mirrors the transport's status map (specs/adapter-contract.md#transport). */
 function response(status: number, body: string): TransportOutcome {
   if (status >= 200 && status <= 299) return { status, headers: {}, body };
   const reason =
@@ -87,7 +87,7 @@ function jsonResponse(body: unknown): TransportOutcome {
   return response(200, JSON.stringify(body));
 }
 
-/** The digest Section 3 keys the store item by. */
+/** The digest specs/adapter-google.md#cloud-project keys the store item by. */
 function digest(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
@@ -118,7 +118,7 @@ interface Routes {
   limits?: (url: URL) => TransportOutcome;
   /** Called per usage request. */
   usage?: (url: URL) => TransportOutcome;
-  /** Called per month-to-date request (Section 7); by default no series. */
+  /** Called per month-to-date request (specs/adapter-google.md#estimated-spend); by default no series. */
   spend?: (url: URL, type: string) => TransportOutcome;
 }
 
@@ -268,12 +268,12 @@ function allWindowsOf(result: AdapterResult): LimitWindowCapture[] {
   return limits.value;
 }
 
-/** The Section 5 windows: all but the estimated spend window. */
+/** The specs/adapter-google.md#active-limits windows: all but the estimated spend window. */
 function windowsOf(result: AdapterResult): LimitWindowCapture[] {
   return allWindowsOf(result).filter((window) => window.id !== "spend:month");
 }
 
-/** The estimated spend window (Section 7), which is the last one. */
+/** The estimated spend window (specs/adapter-google.md#estimated-spend), which is the last one. */
 function spendOf(result: AdapterResult): LimitWindowCapture {
   const window = allWindowsOf(result).at(-1);
   if (window?.id !== "spend:month") assert.fail("expected an estimated spend window");
@@ -308,7 +308,7 @@ function planOf(result: AdapterResult): string {
   return plan.value;
 }
 
-/** Asserts a secret appears in no part of the result (adapter-contract.md Section 2). */
+/** Asserts a secret appears in no part of the result (specs/adapter-contract.md#boundary). */
 function assertNoSecret(result: AdapterResult, secret: string): void {
   assert.equal(
     JSON.stringify(result).includes(secret),
@@ -334,7 +334,7 @@ function requestWith(requests: readonly TransportRequest[], filter: string): Tra
   return request;
 }
 
-/** The Monitoring requests of Sections 5 and 6: those of Section 7 are left out. */
+/** The Monitoring requests of specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage: those of specs/adapter-google.md#estimated-spend are left out. */
 function monitoring(requests: readonly TransportRequest[], suffix: string): TransportRequest[] {
   return requests.filter((request) => {
     const url = new URL(request.url);
@@ -343,7 +343,7 @@ function monitoring(requests: readonly TransportRequest[], suffix: string): Tran
   });
 }
 
-// --- Constants (Section 1) -------------------------------------------------
+// --- Constants (specs/adapter-google.md#constants) -------------------------------------------------
 
 test("the adapter declares the spec's constants", () => {
   assert.equal(google.id, "google");
@@ -357,7 +357,7 @@ test("the adapter declares the spec's constants", () => {
   assert.equal(google.freshnessSeconds, 300);
 });
 
-// --- Sections 2–6, in order ------------------------------------------------
+// --- specs/adapter-google.md#access-token, specs/adapter-google.md#cloud-project, specs/adapter-google.md#quota-metadata, specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage, in order ------------------------------------------------
 
 test("the paid fixtures yield the plan and the minute windows", async () => {
   const harnessed = harness();
@@ -510,7 +510,7 @@ test("the requests carry the spec's query parameters", async () => {
   }
 });
 
-// --- Section 2: the access token -------------------------------------------
+// --- specs/adapter-google.md#access-token: the access token -------------------------------------------
 
 test("the gcloud command matches the spec exactly", async () => {
   const harnessed = harness();
@@ -588,7 +588,7 @@ test("a command failure is the run's whole failure", async () => {
   }
 });
 
-// --- Credentials and endpoint checks (adapter-contract.md Section 3) -------
+// --- Credentials and endpoint checks (specs/adapter-contract.md#credentials) -------
 
 test("no credentials is no-credentials before any request or command", async () => {
   const harnessed = harness({ credentials: async () => undefined });
@@ -703,7 +703,7 @@ test("an unparseable lookup body is bad-response", async () => {
   }
 });
 
-// --- Section 4: quota metadata --------------------------------------------
+// --- specs/adapter-google.md#quota-metadata: quota metadata --------------------------------------------
 
 test("the quota metadata is cached for a day and reused", async () => {
   const harnessed = harness({ limitsFixture: "time-series-free-limits.json" });
@@ -827,7 +827,7 @@ test("a refreshInterval that is neither day nor minute is an unknown interval", 
   ]);
 });
 
-// --- Section 5: paging -----------------------------------------------------
+// --- specs/adapter-google.md#active-limits: paging -----------------------------------------------------
 
 test("paging follows nextPageToken for at most five pages", async () => {
   const pages: string[] = [];
@@ -886,7 +886,7 @@ test("a non-string nextPageToken ends the paging", async () => {
   assert.equal(monitoring(harnessed.requests, "/timeSeries").length, 1);
 });
 
-// --- Section 5: the usage tier --------------------------------------------
+// --- specs/adapter-google.md#active-limits: the usage tier --------------------------------------------
 
 test("the usage tier follows the spec's order of families", async () => {
   const cases: [string, string][] = [
@@ -942,7 +942,7 @@ test("a non-free tier drops the free-tier series", async () => {
   );
 });
 
-// --- Section 5: the windows ------------------------------------------------
+// --- specs/adapter-google.md#active-limits: the windows ------------------------------------------------
 
 test("an unlimited value yields no window", async () => {
   const limits = seriesRoutes({
@@ -1148,7 +1148,7 @@ test("a hostile model label is cleaned and cut to 64 code points", async () => {
   assert.equal(/[\p{Cc}]/u.test(JSON.stringify(windows)), false);
 });
 
-// --- Section 6: daily usage ------------------------------------------------
+// --- specs/adapter-google.md#daily-usage: daily usage ------------------------------------------------
 
 test("a failed usage request leaves used null", async () => {
   const harnessed = harness({
@@ -1306,7 +1306,7 @@ test("a failed usage request leaves only its family's windows null", async () =>
   );
 });
 
-// --- Section 5: metric types and limit requests ----------------------------
+// --- specs/adapter-google.md#active-limits: metric types and limit requests ----------------------------
 
 test("the metric types are stored for a day under a key of their own", async () => {
   const harnessed = harness({ limitsFixture: "time-series-free-limits.json" });
@@ -1435,7 +1435,7 @@ test("types that are not limit types of a family get no limit request", async ()
   );
 });
 
-test("a failed limit request fails Section 5 with the first reason by limit type", async () => {
+test("a failed limit request fails specs/adapter-google.md#active-limits with the first reason by limit type", async () => {
   const reasons: Record<string, TransportOutcome> = {
     [limitFilter("b_family")]: { reason: "timeout" },
     [limitFilter("a_family")]: response(401, "{}"),
@@ -1536,7 +1536,7 @@ test("a throwing store is internal", async () => {
   assert.deepEqual(failure(await run(harness({ store }))), { reason: "internal" });
 });
 
-// --- Estimated spend (Section 7) -------------------------------------------
+// --- Estimated spend (specs/adapter-google.md#estimated-spend) -------------------------------------------
 
 const SPEND_MODELS: readonly InventoryModel[] = [
   {

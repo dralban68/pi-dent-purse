@@ -1,10 +1,10 @@
 /**
  * Google adapter (specs/adapter-google.md): the usage tier and the quota limit windows of the
- * Gemini API key's cloud project. Sections 2–6 run in order: access token from `gcloud`, cloud
+ * Gemini API key's cloud project. specs/adapter-google.md#access-token, specs/adapter-google.md#cloud-project, specs/adapter-google.md#quota-metadata, specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage run in order: access token from `gcloud`, cloud
  * project from configuration, store or the API Keys API, quota metadata from Cloud Quotas,
  * metric types and one limit series request per `/limit` type from Cloud Monitoring, one
  * daily usage request per family with a `day` window, and the estimated spend of a paid tier
- * from the month's token counts (Section 7).
+ * from the month's token counts (specs/adapter-google.md#estimated-spend).
  * Shared behavior is owned by specs/adapter-contract.md.
  *
  * The adapter performs no I/O itself: every request goes through `deps.transport` and every
@@ -25,23 +25,23 @@ import {
   type LimitWindowCapture,
 } from "../state.ts";
 
-/** Provider origin (Section 1): the Gemini API. */
+/** Provider origin (specs/adapter-google.md#constants): the Gemini API. */
 const PROVIDER_ORIGIN = "https://generativelanguage.googleapis.com";
 
-/** Host origins the adapter may contact (Section 1). */
+/** Host origins the adapter may contact (specs/adapter-google.md#constants). */
 const API_KEYS_ORIGIN = "https://apikeys.googleapis.com";
 const CLOUD_QUOTAS_ORIGIN = "https://cloudquotas.googleapis.com";
 const MONITORING_ORIGIN = "https://monitoring.googleapis.com";
 const HOST_ALLOWLIST: readonly string[] = [API_KEYS_ORIGIN, CLOUD_QUOTAS_ORIGIN, MONITORING_ORIGIN];
 
-/** Freshness period in seconds (Section 1). */
+/** Freshness period in seconds (specs/adapter-google.md#constants). */
 const FRESHNESS_SECONDS = 300;
 
-/** Body cap in bytes of a 2xx response body (Section 1). */
+/** Body cap in bytes of a 2xx response body (specs/adapter-google.md#constants). */
 const API_KEYS_BODY_CAP = 16 * 1024;
 const DEFAULT_BODY_CAP = 1024 * 1024;
 
-/** The one `gcloud` invocation (Section 2). */
+/** The one `gcloud` invocation (specs/adapter-google.md#access-token). */
 const GCLOUD_COMMAND = "gcloud";
 const GCLOUD_ARGS: readonly string[] = [
   "auth",
@@ -52,10 +52,10 @@ const GCLOUD_ARGS: readonly string[] = [
 const GCLOUD_DEADLINE_MS = 10_000;
 const GCLOUD_OUTPUT_CAP = 8 * 1024;
 
-/** A trimmed access token: 1–4096 characters of the URL-safe token alphabet (Section 2). */
+/** A trimmed access token: 1–4096 characters of the URL-safe token alphabet (specs/adapter-google.md#access-token). */
 const ACCESS_TOKEN_PATTERN = /^[A-Za-z0-9._~+/=-]{1,4096}$/;
 
-/** The quota service and the metric-type shape of its series (Sections 4–6). */
+/** The quota service and the metric-type shape of its series (specs/adapter-google.md#quota-metadata, specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 const QUOTA_SERVICE = "generativelanguage.googleapis.com";
 const QUOTA_METRIC_PREFIX = `${QUOTA_SERVICE}/quota/`;
 const DESCRIPTOR_FILTER = `metric.type = starts_with("${QUOTA_METRIC_PREFIX}")`;
@@ -67,7 +67,7 @@ const USAGE_ALIGNER = "ALIGN_SUM";
 const LIMIT_LOOKBACK_MS = 25 * 3_600_000;
 const MIN_USAGE_ALIGNMENT_SECONDS = 60;
 
-/** The estimated spend window and its token metric types (Section 7). */
+/** The estimated spend window and its token metric types (specs/adapter-google.md#estimated-spend). */
 const OUTPUT_TOKEN_TYPE = `${QUOTA_SERVICE}/generate_content_usage_output_token_count`;
 const USAGE_SUFFIX = "/usage";
 const INPUT_TOKEN_FAMILY = "input_token_count";
@@ -76,23 +76,23 @@ const SPEND_LABEL = "spend est/month";
 const SPEND_CURRENCY = "USD";
 const TOKENS_PER_RATE = 1_000_000;
 
-/** Paging and metadata caching (Section 4, "at most 5 pages"). */
+/** Paging and metadata caching (specs/adapter-google.md#quota-metadata, "at most 5 pages"). */
 const MAX_PAGES = 5;
 const QUOTA_INFOS_PAGE_SIZE = 200;
 const METADATA_TTL_SECONDS = 86_400;
 
-/** The window lengths of the two known intervals and the unlimited sentinel (Sections 5–6). */
+/** The window lengths of the two known intervals and the unlimited sentinel (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 const DAY_SECONDS = 86_400;
 const MINUTE_SECONDS = 60;
 const UNLIMITED = -1;
 
-/** The cloud project's parent in a `keys:lookupKey` response (Section 3). */
+/** The cloud project's parent in a `keys:lookupKey` response (specs/adapter-google.md#cloud-project). */
 const PROJECT_PARENT_PATTERN = /^projects\/([^/]+)\/locations\//;
 
-/** A cloud project id or number (Section 3; config-file.md Section 2, `project`). */
+/** A cloud project id or number (specs/adapter-google.md#cloud-project; specs/config-file.md#keys, `project`). */
 const PROJECT_PATTERN = /^(?:[a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]{1,20})$/;
 
-/** The time zone of the day windows' midnight (Sections 5–6). */
+/** The time zone of the day windows' midnight (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 const LA_TIME_ZONE = "America/Los_Angeles";
 
 const FREE_TIER = "Free tier";
@@ -110,7 +110,7 @@ interface CivilDate {
   day: number;
 }
 
-/** The first failed request or command of one run (adapter-contract.md Section 2). */
+/** The first failed request or command of one run (specs/adapter-contract.md#boundary). */
 interface Tally {
   firstFailure: AdapterFailure | undefined;
 }
@@ -125,7 +125,7 @@ interface RunContext {
   readonly tally: Tally;
 }
 
-/** Outcome of a step that either yields a value or is a whole failure (Sections 2–5). */
+/** Outcome of a step that either yields a value or is a whole failure (specs/adapter-google.md#access-token, specs/adapter-google.md#cloud-project, specs/adapter-google.md#quota-metadata, specs/adapter-google.md#active-limits). */
 type StepResult<T> = { ok: true; value: T } | { ok: false; failure: AdapterFailure };
 
 /** Outcome of one request: the parsed body, or the failure plus the response's status. */
@@ -133,11 +133,11 @@ type RequestOutcome =
   | { ok: true; body: unknown }
   | { ok: false; failure: AdapterFailure; status: number | undefined };
 
-/** The `limit_name` and `model` labels a series carries (Section 5). */
+/** The `limit_name` and `model` labels a series carries (specs/adapter-google.md#active-limits). */
 interface SeriesLabels {
-  /** Cleaned, for the returned window (billing-state.md Section 7). */
+  /** Cleaned, for the returned window (specs/billing-state.md#content-restrictions). */
   quotaId: string | null;
-  /** As sent by the vendor, compared with the quota metadata's `quotaId` (Section 5). */
+  /** As sent by the vendor, compared with the quota metadata's `quotaId` (specs/adapter-google.md#active-limits). */
   rawQuotaId: string | null;
   /** Cleaned; `null` when absent. */
   model: string | null;
@@ -145,13 +145,13 @@ interface SeriesLabels {
   rawModel: string | null;
 }
 
-/** One `timeSeries[]` object (Section 5). */
+/** One `timeSeries[]` object (specs/adapter-google.md#active-limits). */
 interface QuotaSeries extends SeriesLabels {
   family: string;
   value: number;
 }
 
-/** A `day` window waiting for its `used` from Section 6. */
+/** A `day` window waiting for its `used` from specs/adapter-google.md#daily-usage. */
 interface DayWindow {
   window: LimitWindowCapture;
   family: string;
@@ -161,11 +161,11 @@ interface DayWindow {
 
 /**
  * The quota metadata: the `refreshInterval` per `quotaId` (`null` when the vendor sent no
- * string), or `null` when the metadata is absent (Section 4).
+ * string), or `null` when the metadata is absent (specs/adapter-google.md#quota-metadata).
  */
 type QuotaMetadata = ReadonlyMap<string, string | null>;
 
-/** The spend cap in USD of a usage tier, `null` when it has no fixed one (Section 7). */
+/** The spend cap in USD of a usage tier, `null` when it has no fixed one (specs/adapter-google.md#estimated-spend). */
 const SPEND_CAPS: Readonly<Record<string, number>> = { [PAID_TIER_1]: 250, [PAID_TIER_2]: 2000 };
 
 const LA_PARTS_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -200,12 +200,12 @@ function stringAt(object: Record<string, unknown>, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** An RFC 3339 timestamp for a moment in time (Sections 5–6). */
+/** An RFC 3339 timestamp for a moment in time (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 function rfc3339(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** The civil date and time of `ms` in `America/Los_Angeles` (Sections 5–6). */
+/** The civil date and time of `ms` in `America/Los_Angeles` (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 function losAngelesParts(ms: number): CivilDate & { hour: number; minute: number; second: number } {
   const parts = LA_PARTS_FORMATTER.formatToParts(ms);
   const read = (type: string): number => {
@@ -222,7 +222,7 @@ function losAngelesParts(ms: number): CivilDate & { hour: number; minute: number
   };
 }
 
-/** The instant of a calendar date's midnight in `America/Los_Angeles` (Sections 5–6). */
+/** The instant of a calendar date's midnight in `America/Los_Angeles` (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 function losAngelesMidnight(date: CivilDate): number {
   const target = Date.UTC(date.year, date.month - 1, date.day);
   let instant = target;
@@ -243,12 +243,12 @@ function losAngelesMidnight(date: CivilDate): number {
   return instant;
 }
 
-/** The latest midnight in `America/Los_Angeles` at or before `ms` (Section 6). */
+/** The latest midnight in `America/Los_Angeles` at or before `ms` (specs/adapter-google.md#daily-usage). */
 function latestLosAngelesMidnight(ms: number): number {
   return losAngelesMidnight(losAngelesParts(ms));
 }
 
-/** The next midnight in `America/Los_Angeles` after `ms` (Section 5). */
+/** The next midnight in `America/Los_Angeles` after `ms` (specs/adapter-google.md#active-limits). */
 function nextLosAngelesMidnight(ms: number): number {
   const date = losAngelesParts(ms);
   const tomorrow = new Date(Date.UTC(date.year, date.month - 1, date.day + 1));
@@ -259,13 +259,13 @@ function nextLosAngelesMidnight(ms: number): number {
   });
 }
 
-/** The latest month start in `America/Los_Angeles` at or before `ms` (Section 7). */
+/** The latest month start in `America/Los_Angeles` at or before `ms` (specs/adapter-google.md#estimated-spend). */
 function latestLosAngelesMonthStart(ms: number): number {
   const date = losAngelesParts(ms);
   return losAngelesMidnight({ year: date.year, month: date.month, day: 1 });
 }
 
-/** The next month start in `America/Los_Angeles` after `ms` (Section 7). */
+/** The next month start in `America/Los_Angeles` after `ms` (specs/adapter-google.md#estimated-spend). */
 function nextLosAngelesMonthStart(ms: number): number {
   const date = losAngelesParts(ms);
   const next = new Date(Date.UTC(date.year, date.month, 1));
@@ -276,17 +276,17 @@ function nextLosAngelesMonthStart(ms: number): number {
   });
 }
 
-/** The hex SHA-256 digest of a string (Section 3). */
+/** The hex SHA-256 digest of a string (specs/adapter-google.md#cloud-project). */
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-/** The store key of the metric types of a cloud project (Section 5). */
+/** The store key of the metric types of a cloud project (specs/adapter-google.md#active-limits). */
 function metricTypesKey(project: string): string {
   return `google-metric-types:${sha256Hex(project)}`;
 }
 
-/** The store key of the quota metadata of a cloud project (Section 4). */
+/** The store key of the quota metadata of a cloud project (specs/adapter-google.md#quota-metadata). */
 function metadataKey(project: string): string {
   return `google-quota-metadata:${sha256Hex(project)}`;
 }
@@ -297,9 +297,9 @@ function record(tally: Tally, failure?: AdapterFailure): void {
 }
 
 /**
- * One `GET` with the access token (Sections 2, 4). The transport has already mapped the
+ * One `GET` with the access token (specs/adapter-google.md#access-token, specs/adapter-google.md#quota-metadata). The transport has already mapped the
  * status; `status` stays inside the adapter, and response text and other headers never leave
- * it (adapter-contract.md Section 4).
+ * it (specs/adapter-contract.md#transport).
  */
 async function requestJson(
   context: RunContext,
@@ -331,7 +331,7 @@ async function requestJson(
 
 /**
  * One paged `GET`: the body of each page, following `nextPageToken` as `pageToken` for at
- * most 5 pages (Section 1). A failed page fails the request.
+ * most 5 pages (specs/adapter-google.md#constants). A failed page fails the request.
  */
 async function requestPages(
   context: RunContext,
@@ -353,7 +353,7 @@ async function requestPages(
   return { ok: true, bodies };
 }
 
-/** Section 2: the access token, or the whole failure the command's outcome maps to. */
+/** specs/adapter-google.md#access-token: the access token, or the whole failure the command's outcome maps to. */
 async function readAccessToken(
   commandRunner: CommandRunner,
   signal: AbortSignal,
@@ -393,7 +393,7 @@ async function readAccessToken(
 }
 
 /**
- * Section 3: the `project` configuration, else the store item keyed by the API key's digest,
+ * specs/adapter-google.md#cloud-project: the `project` configuration, else the store item keyed by the API key's digest,
  * else `keys:lookupKey`.
  */
 async function resolveProject(context: RunContext): Promise<StepResult<string>> {
@@ -427,7 +427,7 @@ async function resolveProject(context: RunContext): Promise<StepResult<string>> 
 }
 
 /**
- * Section 4: the quota metadata, or `null` when absent. The result is cached for 86400
+ * specs/adapter-google.md#quota-metadata: the quota metadata, or `null` when absent. The result is cached for 86400
  * seconds; a failure is not a whole failure.
  */
 async function readQuotaMetadata(
@@ -473,13 +473,13 @@ function storedMetadata(value: unknown): QuotaMetadata | null {
   return metadata;
 }
 
-/** A label from `metric.labels` (Section 5). */
+/** A label from `metric.labels` (specs/adapter-google.md#active-limits). */
 function metricLabel(item: Record<string, unknown>, name: string): string | null {
   const labels = asRecord(asRecord(item["metric"])?.["labels"]);
   return labels === null ? null : stringAt(labels, name);
 }
 
-/** The finite value of one Monitoring point, else `null` (Section 5). */
+/** The finite value of one Monitoring point, else `null` (specs/adapter-google.md#active-limits). */
 function pointValue(point: unknown): number | null {
   const object = asRecord(point);
   if (object === null) return null;
@@ -493,7 +493,7 @@ function pointValue(point: unknown): number | null {
   return finiteNumber(value["doubleValue"]);
 }
 
-/** The labels of one series, cleaned for output (Section 5, billing-state.md Section 7). */
+/** The labels of one series, cleaned for output (specs/adapter-google.md#active-limits, specs/billing-state.md#content-restrictions). */
 function seriesLabels(item: Record<string, unknown>): SeriesLabels {
   const rawQuotaId = metricLabel(item, "limit_name");
   const rawModel = metricLabel(item, "model");
@@ -505,7 +505,7 @@ function seriesLabels(item: Record<string, unknown>): SeriesLabels {
   };
 }
 
-/** Section 5: the metric types, from the store or the metric descriptors. */
+/** specs/adapter-google.md#active-limits: the metric types, from the store or the metric descriptors. */
 async function readMetricTypes(
   context: RunContext,
   project: string,
@@ -534,14 +534,14 @@ async function readMetricTypes(
   return { ok: true, value: types };
 }
 
-/** The family of a limit type, else `null` (Section 5). */
+/** The family of a limit type, else `null` (specs/adapter-google.md#active-limits). */
 function limitFamily(type: string): string | null {
   if (!type.startsWith(QUOTA_METRIC_PREFIX) || !type.endsWith(LIMIT_SUFFIX)) return null;
   const family = type.slice(QUOTA_METRIC_PREFIX.length, type.length - LIMIT_SUFFIX.length);
   return family === "" ? null : family;
 }
 
-/** The time-series request URL of one metric type (Sections 5–6). */
+/** The time-series request URL of one metric type (specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage). */
 function timeSeriesUrl(
   project: string,
   type: string,
@@ -560,7 +560,7 @@ function timeSeriesUrl(
 }
 
 /**
- * Section 5: the valid series of one limit type's request, or its failure. A series needs a
+ * specs/adapter-google.md#active-limits: the valid series of one limit type's request, or its failure. A series needs a
  * quota id and a finite value.
  */
 async function readLimitSeries(
@@ -596,7 +596,7 @@ async function readLimitSeries(
 }
 
 /**
- * Section 5: the usage tier, from the families of the series that survived the value check.
+ * specs/adapter-google.md#active-limits: the usage tier, from the families of the series that survived the value check.
  */
 function usageTier(series: readonly QuotaSeries[]): string {
   const families = series.map((entry) => entry.family);
@@ -606,7 +606,7 @@ function usageTier(series: readonly QuotaSeries[]): string {
   return FREE_TIER;
 }
 
-/** Section 4: the interval a quota id resets in. */
+/** specs/adapter-google.md#quota-metadata: the interval a quota id resets in. */
 function quotaInterval(quotaId: string, metadata: QuotaMetadata | null): QuotaInterval {
   if (metadata !== null && metadata.has(quotaId)) {
     const refreshInterval = metadata.get(quotaId);
@@ -619,28 +619,28 @@ function quotaInterval(quotaId: string, metadata: QuotaMetadata | null): QuotaIn
   return null;
 }
 
-/** The last part of a window's `label` (Section 5). */
+/** The last part of a window's `label` (specs/adapter-google.md#active-limits). */
 function intervalLabel(interval: QuotaInterval): "day" | "min" | "?" {
   if (interval === "day") return "day";
   if (interval === "minute") return "min";
   return "?";
 }
 
-/** A window's `windowSeconds` (Section 5). */
+/** A window's `windowSeconds` (specs/adapter-google.md#active-limits). */
 function windowSeconds(interval: QuotaInterval): number | null {
   if (interval === "day") return DAY_SECONDS;
   if (interval === "minute") return MINUTE_SECONDS;
   return null;
 }
 
-/** The key that pairs a usage series with a day window of its family (Section 6). */
+/** The key that pairs a usage series with a day window of its family (specs/adapter-google.md#daily-usage). */
 function usageKey(quotaId: string, model: string | null): string {
   return JSON.stringify([quotaId, model]);
 }
 
 /**
- * Section 5: one window per remaining series with a value other than `-1`, and the `day`
- * windows that need their `used` from Section 6.
+ * specs/adapter-google.md#active-limits: one window per remaining series with a value other than `-1`, and the `day`
+ * windows that need their `used` from specs/adapter-google.md#daily-usage.
  */
 function buildWindows(
   series: readonly QuotaSeries[],
@@ -684,7 +684,7 @@ function buildWindows(
 }
 
 /**
- * Section 6: one request per family; fills each of the family's `day` windows' `used` with the
+ * specs/adapter-google.md#daily-usage: one request per family; fills each of the family's `day` windows' `used` with the
  * sum of its matching series' finite point values, `0` when the request succeeded without one.
  * A failure is not a whole failure.
  */
@@ -732,7 +732,7 @@ async function fillDailyUsage(
   );
 }
 
-/** The family of an input-token usage type of a paid tier, else `null` (Section 7). */
+/** The family of an input-token usage type of a paid tier, else `null` (specs/adapter-google.md#estimated-spend). */
 function spendInputFamily(type: string): string | null {
   if (!type.startsWith(QUOTA_METRIC_PREFIX) || !type.endsWith(USAGE_SUFFIX)) return null;
   const family = type.slice(QUOTA_METRIC_PREFIX.length, type.length - USAGE_SUFFIX.length);
@@ -740,7 +740,7 @@ function spendInputFamily(type: string): string | null {
 }
 
 /**
- * Section 7: the series totals of one month-to-date request as `[quota id, model, total]`, or
+ * specs/adapter-google.md#estimated-spend: the series totals of one month-to-date request as `[quota id, model, total]`, or
  * `null` when the request failed. A series without a model is skipped.
  */
 async function readMonthTotals(
@@ -781,7 +781,7 @@ async function readMonthTotals(
 }
 
 /**
- * Section 7: the estimated spend window of a paid tier. `used` is `null` when a request
+ * specs/adapter-google.md#estimated-spend: the estimated spend window of a paid tier. `used` is `null` when a request
  * failed, a token-bearing model is outside the inventory, or a token-bearing rate is
  * unknown; a failure is not a whole failure.
  */
@@ -857,7 +857,7 @@ async function spendWindow(
   };
 }
 
-/** A successful run's result (adapter-contract.md Section 2). */
+/** A successful run's result (specs/adapter-contract.md#boundary). */
 function successResult(tally: Tally, facets: CaptureFacets): AdapterResult {
   return {
     facets,
@@ -865,15 +865,15 @@ function successResult(tally: Tally, facets: CaptureFacets): AdapterResult {
   };
 }
 
-/** A facet that is `unavailable` with the spec's reason (Section 5). */
+/** A facet that is `unavailable` with the spec's reason (specs/adapter-google.md#active-limits). */
 function unavailable(reason: "empty-response"): Facet<never> {
   return { state: "unavailable", reason };
 }
 
-/** Sections 2–7, in order. */
+/** specs/adapter-google.md#access-token, specs/adapter-google.md#cloud-project, specs/adapter-google.md#quota-metadata, specs/adapter-google.md#active-limits, specs/adapter-google.md#daily-usage, specs/adapter-google.md#estimated-spend, in order. */
 async function runRefresh(deps: AdapterDependencies, signal: AbortSignal): Promise<AdapterResult> {
   const now = deps.clock();
-  // adapter-contract.md Section 3 checks ran before `run`.
+  // specs/adapter-contract.md#credentials checks ran before `run`.
   const credentials = await deps.credentials();
   if (credentials === undefined) return { reason: "no-credentials" };
   const apiKey = credentials.apiKey;
@@ -891,7 +891,7 @@ async function runRefresh(deps: AdapterDependencies, signal: AbortSignal): Promi
   const metricTypes = await readMetricTypes(context, project.value);
   if (!metricTypes.ok) return metricTypes.failure;
 
-  // Ascending by UTF-16 code units, each type once (Section 5).
+  // Ascending by UTF-16 code units, each type once (specs/adapter-google.md#active-limits).
   const limitTypes: [string, string][] = [];
   for (const type of [...new Set(metricTypes.value)].toSorted()) {
     const family = limitFamily(type);
@@ -939,7 +939,7 @@ async function runRefresh(deps: AdapterDependencies, signal: AbortSignal): Promi
 }
 
 /**
- * The Google adapter (Section 1): Gemini API key limits and usage tier through Google Cloud
+ * The Google adapter (specs/adapter-google.md#constants): Gemini API key limits and usage tier through Google Cloud
  * APIs, authorized by a `gcloud` access token. The transport and the command runner are the
  * only ways out; an unexpected exception is a whole failure with `internal`.
  */

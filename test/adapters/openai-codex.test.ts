@@ -54,7 +54,7 @@ function success(result: AdapterResult): AdapterSuccess {
   return result;
 }
 
-test("profile constants (Section 1)", () => {
+test("profile constants (specs/adapter-openai-codex.md#constants)", () => {
   assert.equal(openaiCodex.id, "openai-codex");
   assert.equal(openaiCodex.providerOrigin, "https://chatgpt.com");
   assert.deepEqual(openaiCodex.hostAllowlist, ["https://chatgpt.com"]);
@@ -62,7 +62,7 @@ test("profile constants (Section 1)", () => {
   assert.equal(openaiCodex.freshnessSeconds, 120);
 });
 
-test("an API key is unsupported-auth without a request (Section 2)", async () => {
+test("an API key is unsupported-auth without a request (specs/adapter-openai-codex.md#authentication)", async () => {
   const h = harness(ok(FIXTURE), false);
   assert.deepEqual(await openaiCodex.run(h.deps, new AbortController().signal), {
     reason: "unsupported-auth",
@@ -70,7 +70,7 @@ test("an API key is unsupported-auth without a request (Section 2)", async () =>
   assert.equal(h.requests.length, 0);
 });
 
-test("one GET with only the bearer header (Section 3)", async () => {
+test("one GET with only the bearer header (specs/adapter-openai-codex.md#usage-request)", async () => {
   const h = harness(ok(FIXTURE));
   await openaiCodex.run(h.deps, new AbortController().signal);
   assert.equal(h.requests.length, 1);
@@ -79,7 +79,7 @@ test("one GET with only the bearer header (Section 3)", async () => {
   assert.equal(h.requests[0]?.bodyCap, 16384);
 });
 
-test("the recorded body yields plan and both windows (Sections 4-5)", async () => {
+test("the recorded body yields plan and both windows (specs/adapter-openai-codex.md#limits, specs/adapter-openai-codex.md#plan)", async () => {
   const result = success(await run(ok(FIXTURE)));
   assert.deepEqual(result.facets.plan, { state: "known", value: "plus" });
   assert.deepEqual(result.facets.limits, {
@@ -114,7 +114,7 @@ test("the recorded body yields plan and both windows (Sections 4-5)", async () =
   assert.equal("firstFailure" in result, false);
 });
 
-test("non-numbers are null and the window length defaults (Section 4)", async () => {
+test("non-numbers are null and the window length defaults (specs/adapter-openai-codex.md#limits)", async () => {
   const body = JSON.stringify({
     rate_limit: { secondary_window: { used_percent: "x", limit_window_seconds: 0 } },
   });
@@ -139,13 +139,13 @@ test("non-numbers are null and the window length defaults (Section 4)", async ()
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "empty-response" });
 });
 
-test("no window and no plan are empty-response (Sections 4-5)", async () => {
+test("no window and no plan are empty-response (specs/adapter-openai-codex.md#limits, specs/adapter-openai-codex.md#plan)", async () => {
   const result = success(await run(ok(JSON.stringify({ rate_limit: null, plan_type: " " }))));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "empty-response" });
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "empty-response" });
 });
 
-test("a non-object body is bad-response (Section 3)", async () => {
+test("a non-object body is bad-response (specs/adapter-openai-codex.md#usage-request)", async () => {
   for (const body of ["[]", "not json"]) {
     const result = success(await run(ok(body)));
     assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "bad-response" });
@@ -154,7 +154,7 @@ test("a non-object body is bad-response (Section 3)", async () => {
   }
 });
 
-test("a failed request makes both facets unavailable (Section 3)", async () => {
+test("a failed request makes both facets unavailable (specs/adapter-openai-codex.md#usage-request)", async () => {
   const result = success(await run({ reason: "http-429", status: 429, retryAfter: 30 }));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "http-429" });
   assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "http-429" });

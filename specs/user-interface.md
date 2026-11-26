@@ -3,7 +3,7 @@
 This document specifies how pi-dent-purse shows billing state to the user: the `/purse` slash command
 with its billing report, and the status line. Entries are provider entries per
 [billing-state.md](billing-state.md), requested from the refresh layer per
-[refresh.md](refresh.md), Section 3.
+[refresh.md, refresh](refresh.md#refresh).
 
 ## 1. `/purse` command {#purse-command}
 
@@ -12,9 +12,9 @@ Registered through `pi.registerCommand` as `purse`, description
 
 - Arguments are whitespace-separated. Of the leading tokens, `refresh` requests, for each
   selected provider, a `refresh`-mode refresh that is a bypassing refresh
-  ([refresh.md](refresh.md), Section 3) and `all` selects the full view (Section 2); both are
+  ([refresh.md, refresh](refresh.md#refresh)) and `all` selects the full view ([billing report](#billing-report)); both are
   accepted, in either order. Without `refresh`, each selected provider is requested in `auto`
-  mode ([refresh.md](refresh.md), Section 3). Remaining tokens are provider ids;
+  mode ([refresh.md, refresh](refresh.md#refresh)). Remaining tokens are provider ids;
   a token that is not a known provider is dropped, and duplicates collapse. Without
   provider tokens: every known provider; with provider tokens all dropped: none.
 - With no provider selected, nothing is requested and nothing is shown.
@@ -23,7 +23,7 @@ Registered through `pi.registerCommand` as `purse`, description
   `getArgumentCompletions` returns `null`.
 - Without `all` and without provider tokens, the report is the guided view: only the
   known providers with a guided model appear, and per provider only its guided models
-  (Section 2), together with every known provider whose entry has no models, shown whole; otherwise the report is the full view. The model guidance is the latest custom
+  ([billing report](#billing-report)), together with every known provider whose entry has no models, shown whole; otherwise the report is the full view. The model guidance is the latest custom
   message of the session branch whose text begins `Model guidance:`; a guided model is a
   provider id and a model id that the model guidance names in a line `- <provider>/<model>: …`
   or `- <provider>/<model>:<level>: …`: the first `/` splits the provider from the model, and
@@ -32,7 +32,7 @@ Registered through `pi.registerCommand` as `purse`, description
   extension's configuration or files.
 - With a UI in mode `tui`: after all entries settle, one custom message is sent through
   `pi.sendMessage`, custom type `purse`, displayed in the session, with the report lines
-  (Section 2) joined by a newline as its content and no turn triggered. The message becomes
+  ([billing report](#billing-report)) joined by a newline as its content and no turn triggered. The message becomes
   part of the session branch and of the model's context. No line is truncated to a width: the
   host renders the message, wrapping lines that do not fit.
 - With a UI in another mode: after all entries settle, one `ctx.ui.notify` call, level `info`,
@@ -43,7 +43,7 @@ Registered through `pi.registerCommand` as `purse`, description
 ## 2. Billing report {#billing-report}
 
 The full view shows every selected provider with every entry of its `models`; the guided view
-is as [Section 1](#1-purse-command) states. Providers are in ascending order of UTF-16 code
+is as [/purse command](#purse-command) states. Providers are in ascending order of UTF-16 code
 units; per provider, lines in this order:
 
 1. Header: provider id, severity, plan value (`—` when `not-exposed`, `?` when `unavailable`
@@ -68,7 +68,7 @@ units; per provider, lines in this order:
   the past renders `0s`.
 - Characters of [Unicode] general category `Cc`, `Cf`, `Zl`, or `Zp` MUST be removed from
   every rendered text.
-- In a notification (Section 1), a line wider than 80 terminal columns, as the host measures
+- In a notification ([/purse command](#purse-command)), a line wider than 80 terminal columns, as the host measures
   them, is cut at that width without an ellipsis.
 - Colors, column widths, and spacing are not normative.
 
@@ -101,7 +101,7 @@ carries no time left, once the status is cleared, while the status line is not a
 `session_shutdown`.
 
 When a text is shown and the entry is stale, ` (stale)` is appended; characters are removed per
-Section 2. The status is cleared with `ctx.ui.setStatus("purse", undefined)` when there is no
+[billing report](#billing-report). The status is cleared with `ctx.ui.setStatus("purse", undefined)` when there is no
 current model, when none of the above cases applies, when the text would be empty, when the
 status line is not active, and on `session_shutdown`. Rendering uses the live context's UI. Updates:
 
@@ -118,7 +118,7 @@ While the status line is not active, no event requests a refresh.
 ## 4. Normative references {#references}
 
 - [Unicode] The Unicode Standard, Version 15.0, clause 4.5 (general category): the characters
-  removed from rendered text in Section 2.
+  removed from rendered text in [billing report](#billing-report).
 
 ## 5. Specification gaps {#gaps}
 

@@ -22,36 +22,36 @@ An adapter's id is its provider id. Every other provider has no adapter. A tool 
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs
 no inventory model. Each adapter spec fixes:
 
-| Constant            | Contract                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| provider origin     | The https origin the host sends the provider's inference requests to; none for a tool provider.         |
-| credential variable | Tool providers only: the environment variable holding the credential (Section 3).                       |
-| host allowlist      | The https origins the adapter contacts; no other.                                                       |
-| freshness period    | Default seconds a capture stays fresh.                                                                  |
-| body cap            | Maximum bytes (1 KiB = 1024 bytes) of one 2xx body, per endpoint where stated; the request's `bodyCap`. |
-| exposed facets      | Facets the adapter reports; the others are always `not-exposed`.                                        |
+| Constant            | Contract                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| provider origin     | The https origin the host sends the provider's inference requests to; none for a tool provider.                |
+| credential variable | Tool providers only: the environment variable holding the credential ([credentials and checks](#credentials)). |
+| host allowlist      | The https origins the adapter contacts; no other.                                                              |
+| freshness period    | Default seconds a capture stays fresh.                                                                         |
+| body cap            | Maximum bytes (1 KiB = 1024 bytes) of one 2xx body, per endpoint where stated; the request's `bodyCap`.        |
+| exposed facets      | Facets the adapter reports; the others are always `not-exposed`.                                               |
 
 ## 2. Boundary {#boundary}
 
-An adapter is an object holding its constants (Section 1) — `id`, `providerOrigin`,
+An adapter is an object holding its constants ([adapters](#adapters)) — `id`, `providerOrigin`,
 `hostAllowlist`, `exposedFacets`, `freshnessSeconds`, and for a tool provider
 `credentialVariable` — and the method
 `run(dependencies, signal)`, which returns a promise of the adapter result. The refresh layer
-([refresh.md](refresh.md), Section 3) calls `run` only after the checks of Section 3 passed,
+([refresh.md, refresh](refresh.md#refresh)) calls `run` only after the checks of [credentials and checks](#credentials) passed,
 and builds the dependencies; `signal` aborts at the refresh deadline. An adapter MUST reach the
 network, the host, commands, the clock, and any state that outlives one run only through these
 dependencies:
 
-| Dependency      | Contract                                                                                                                                                                                                                                                                                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transport`     | `(request) => Promise<outcome>`: performs one request under Section 4, bound to the adapter's host allowlist.                                                                                                                                                                                                                                         |
-| `commandRunner` | `(request) => Promise<outcome>`: runs one command under Section 5.                                                                                                                                                                                                                                                                                    |
-| `credentials`   | `() => Promise<{ apiKey, oauth } \| undefined>`: the first call returns the credentials Section 3 checked; each later call resolves and checks them afresh, `undefined` when a check fails. `apiKey` is a non-empty string.                                                                                                                           |
-| `inventory`     | The inventory models of the provider (Section 2.1), read when the refresh starts.                                                                                                                                                                                                                                                                     |
-| `clock`         | `() => number`: current epoch milliseconds.                                                                                                                                                                                                                                                                                                           |
-| `configuration` | The provider's configuration entry ([config-file.md](config-file.md), Section 2).                                                                                                                                                                                                                                                                     |
-| `store`         | The adapter's private store (below).                                                                                                                                                                                                                                                                                                                  |
-| `observations`  | `latest()`: the latest header observation (limit values pi-dent-purse read from response headers of the provider's inference requests the host made) recorded for the adapter's provider, in the shape its adapter spec fixes ([adapter-anthropic.md](adapter-anthropic.md), Section 4; [adapter-amd.md](adapter-amd.md), Section 2), or `undefined`. |
+| Dependency      | Contract                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`     | `(request) => Promise<outcome>`: performs one request under [transport](#transport), bound to the adapter's host allowlist.                                                                                                                                                                                                                                                                                       |
+| `commandRunner` | `(request) => Promise<outcome>`: runs one command under [command runner](#command-runner).                                                                                                                                                                                                                                                                                                                        |
+| `credentials`   | `() => Promise<{ apiKey, oauth } \| undefined>`: the first call returns the credentials [credentials and checks](#credentials) checked; each later call resolves and checks them afresh, `undefined` when a check fails. `apiKey` is a non-empty string.                                                                                                                                                          |
+| `inventory`     | The inventory models of the provider ([inventory model](#inventory-model)), read when the refresh starts.                                                                                                                                                                                                                                                                                                         |
+| `clock`         | `() => number`: current epoch milliseconds.                                                                                                                                                                                                                                                                                                                                                                       |
+| `configuration` | The provider's configuration entry ([config-file.md, keys](config-file.md#keys)).                                                                                                                                                                                                                                                                                                                                 |
+| `store`         | The adapter's private store (below).                                                                                                                                                                                                                                                                                                                                                                              |
+| `observations`  | `latest()`: the latest header observation (limit values pi-dent-purse read from response headers of the provider's inference requests the host made) recorded for the adapter's provider, in the shape its adapter spec fixes ([adapter-anthropic.md, header observations](adapter-anthropic.md#header-observations); [adapter-amd.md, header observations](adapter-amd.md#header-observations)), or `undefined`. |
 
 `transport` and `commandRunner` MUST NOT reject. An outcome is a success or a failure; a failure
 is the outcome that has a `reason` field:
@@ -70,7 +70,7 @@ An adapter MUST pass the refresh's `signal` on every request and command.
 The store is synchronous and private to one adapter: `get(key)` returns the value, or
 `undefined` when absent or expired; `set(key, value, ttlSeconds?)` stores a value that expires
 `ttlSeconds` after it is set, or does not expire without it. It lives as long as the cache
-([refresh.md](refresh.md), Section 1).
+([refresh.md, live context and host data](refresh.md#live-context)).
 
 The adapter result is either a whole failure `{ reason, retryAfter? }`, or:
 
@@ -95,7 +95,7 @@ commands.
 An inventory model is `{ id, baseUrl, cost }`, with `cost` `{ input, output, cacheRead,
 cacheWrite, tiers? }` and each tier `{ inputTokensAbove, input, output, cacheRead, cacheWrite }`,
 every rate a finite number in USD per million tokens, as the host's model registry gives them.
-The same shape serves price derivation ([prices.md](prices.md), Section 2).
+The same shape serves price derivation ([prices.md, derivation](prices.md#derivation)).
 
 ## 3. Credentials and checks {#credentials}
 
@@ -134,7 +134,7 @@ The transport is created for one adapter with its host allowlist. It MUST, for e
 
 - use the request's method, `GET` unless the request names `POST` — an adapter names `POST`
   only where its spec states the request's body verbatim — and refuse before connecting, with
-  `internal`, a URL that has no origin (Section 3: not `https:`, unparsable, or carrying
+  `internal`, a URL that has no origin ([credentials and checks](#credentials): not `https:`, unparsable, or carrying
   userinfo) or whose origin is not in the host allowlist, a request whose headers are not
   valid HTTP header names and values, a `body` on a request whose method is not `POST`, and a
   `POST` request without a `body`;

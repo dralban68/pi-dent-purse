@@ -1,11 +1,11 @@
 /**
- * Transport and command runner per specs/adapter-contract.md, Sections 4 and 5: the security
+ * Transport and command runner per specs/adapter-contract.md#transport, specs/adapter-contract.md#command-runner: the security
  * envelope every adapter request and command passes through.
  *
  * Both are factories over the one effect they perform — `createTransport` takes the `fetch` to
  * call, `createCommandRunner` takes the host's `pi.exec` — so tests reach no network and spawn
  * nothing. Neither rejects: a thrown fetch, an abort, a body over its cap, and invalid input all
- * resolve to a failure outcome with the reason code Section 4 or 5 assigns. A failure carries no
+ * resolve to a failure outcome with the reason code specs/adapter-contract.md#transport or 5 assigns. A failure carries no
  * response text, header, or stderr; no credential is read or written here.
  *
  * The allowlist is bound when the transport is created (`createTransport(fetch, allowlist)`):
@@ -39,7 +39,7 @@ export type ExecFunction = (
   options?: ExecOptions,
 ) => Promise<ExecResult>;
 
-/** Section 4: every request carries these two headers. */
+/** specs/adapter-contract.md#transport: every request carries these two headers. */
 const ACCEPT_HEADER = "application/json";
 const USER_AGENT_HEADER = "pi-dent-purse";
 
@@ -51,8 +51,7 @@ function failure(reason: ReasonCode, status?: number, retryAfter?: number): Tran
 }
 
 /**
- * The origin an `https:` URL identifies, normalized for comparison (adapter-contract.md
- * Sections 3–4): lowercased host without trailing dots, default port omitted. `null` for
+ * The origin an `https:` URL identifies, normalized for comparison (specs/adapter-contract.md#credentials, specs/adapter-contract.md#transport): lowercased host without trailing dots, default port omitted. `null` for
  * anything that is not an `https:` URL, and for a URL carrying userinfo.
  */
 export function originOf(value: string): string | null {
@@ -69,7 +68,7 @@ export function originOf(value: string): string | null {
   return `https://${host}${url.port === "" ? "" : `:${url.port}`}`;
 }
 
-/** The `retry-after` value as seconds when it is a non-negative integer, else `undefined` (Section 4). */
+/** The `retry-after` value as seconds when it is a non-negative integer, else `undefined` (specs/adapter-contract.md#transport). */
 function retryAfterSeconds(value: string | null): number | undefined {
   if (value === null) return undefined;
   const trimmed = value.trim();
@@ -78,7 +77,7 @@ function retryAfterSeconds(value: string | null): number | undefined {
   return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
 
-/** Status-to-reason mapping (Section 4); a response arrived, so the failure carries `status`. */
+/** Status-to-reason mapping (specs/adapter-contract.md#transport); a response arrived, so the failure carries `status`. */
 function statusFailure(status: number, headers: Headers): TransportFailure {
   if (status === 401) return failure("http-401", status);
   if (status === 403) return failure("http-403", status);
@@ -109,7 +108,7 @@ function decode(chunks: readonly Uint8Array[]): string {
 }
 
 /**
- * Reads a body up to `cap` bytes while it streams (Section 4): the cap is enforced on the
+ * Reads a body up to `cap` bytes while it streams (specs/adapter-contract.md#transport): the cap is enforced on the
  * chunks, never after buffering, and an abort interrupts a pending read. The text is returned
  * only on success; a failure keeps nothing.
  */
@@ -149,7 +148,7 @@ async function readBody(response: Response, cap: number, signal: AbortSignal): P
 }
 
 /**
- * The transport (Section 4) bound to one adapter's host allowlist: one request, the request
+ * The transport (specs/adapter-contract.md#transport) bound to one adapter's host allowlist: one request, the request
  * deadline, the body cap, and the status mapping; never a redirect, never a failure that
  * rejects.
  */
@@ -161,13 +160,13 @@ export function createTransport(
     allowedOrigins.map(originOf).filter((origin): origin is string => origin !== null),
   );
   return async (request: TransportRequest): Promise<TransportOutcome> => {
-    // Section 4: the URL is checked before anything connects.
+    // specs/adapter-contract.md#transport: the URL is checked before anything connects.
     const origin = originOf(request.url);
     if (origin === null || !allowlist.has(origin)) return failure("internal");
 
     const cap = request.bodyCap;
     if (!Number.isFinite(cap) || cap < 0) return failure("internal");
-    // Section 4: a body goes only with `POST`, and `POST` always carries one.
+    // specs/adapter-contract.md#transport: a body goes only with `POST`, and `POST` always carries one.
     const method = request.method === undefined ? "GET" : request.method;
     const requestBody = request.body;
     if (method === "POST" ? typeof requestBody !== "string" : requestBody !== undefined) {
@@ -220,7 +219,7 @@ export function createTransport(
         return failure("redirect", status === 0 ? undefined : status);
       }
 
-      // Section 4: a non-2xx body is never read; the status and headers decide.
+      // specs/adapter-contract.md#transport: a non-2xx body is never read; the status and headers decide.
       if (status < 200 || status >= 300) {
         response.body?.cancel().catch(() => {});
         return statusFailure(status, response.headers);
@@ -238,7 +237,7 @@ export function createTransport(
 }
 
 /**
- * The command runner (Section 5): one command through the host exec API, without a shell, in the
+ * The command runner (specs/adapter-contract.md#command-runner): one command through the host exec API, without a shell, in the
  * user's home directory, with the adapter's deadline and output cap.
  */
 export function createCommandRunner(execFunction: ExecFunction): CommandRunner {

@@ -20,7 +20,7 @@ no credential check of its own.
 ## 2. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
-([query-protocol.md](query-protocol.md), Section 7). When the handler context's current
+([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current
 model has provider `amd` and the event headers contain `x-ratelimit-limit-user-budget-usd` or
 `x-ratelimit-limit-user-rpm` (header names compare case-insensitively), it records a header
 observation for provider `amd`, replacing the previous one, without issuing a request or
@@ -60,15 +60,15 @@ order; a window whose `limit` is `null` is omitted, and with neither window `lim
 | `source`        | `headers`                                                                                      | `headers`                                                    |
 
 > Note (non-normative): the rpm window passes its reset a minute after the observation, so its
-> `used` and `percent` then read unknown ([billing-state.md](billing-state.md), Section 3).
+> `used` and `percent` then read unknown ([billing-state.md, limit window](billing-state.md#limit-window)).
 
 ## 4. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 7.1.4.1.1
-  (StringToNumber): the parsing of header values in Section 2.
+  (StringToNumber): the parsing of header values in [header observations](#header-observations).
 
 ## 5. Specification gaps {#gaps}
 
 - `live check`: the length of the budget window; one observed reset was a month ahead.
 - `decision`: whether a budget observation older than the serving age
-  ([refresh.md](refresh.md), Section 2) is still worth serving; it is not served now.
+  ([refresh.md, cache](refresh.md#cache)) is still worth serving; it is not served now.

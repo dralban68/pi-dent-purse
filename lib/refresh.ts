@@ -3,7 +3,7 @@
  * single-flight, suppression, backoff, the refresh deadline, and offline mode. Provider
  * entries are derived by `deriveProviderEntry` from the cache entry at call time.
  *
- * This module also owns what adapter-contract.md Sections 2–3 put before `run`: it resolves
+ * This module also owns what specs/adapter-contract.md#boundary, specs/adapter-contract.md#credentials put before `run`: it resolves
  * and checks credentials (`checkCredentials`), binds each adapter's transport to its host
  * allowlist, and holds the process-wide adapter stores and header observations.
  *
@@ -37,24 +37,24 @@ import {
   type ReasonCode,
 } from "./state.ts";
 
-/** The least time between the starts of two refreshes of one provider (Section 3). */
+/** The least time between the starts of two refreshes of one provider (specs/refresh.md#refresh). */
 export const MINIMUM_INTERVAL_MS = 30_000;
 
-/** A refresh must settle within this time of its start (Section 3). */
+/** A refresh must settle within this time of its start (specs/refresh.md#refresh). */
 export const REFRESH_DEADLINE_MS = 15_000;
 
-/** The serving age floor in seconds (Section 2). */
+/** The serving age floor in seconds (specs/refresh.md#cache). */
 export const SERVING_AGE_FLOOR_SECONDS = 3600;
 
-/** Backoff cap and the `retry-after` clamp bounds in seconds (Section 3). */
+/** Backoff cap and the `retry-after` clamp bounds in seconds (specs/refresh.md#refresh). */
 export const BACKOFF_MAX_SECONDS = 3600;
 export const RETRY_AFTER_MIN_SECONDS = 60;
 export const RETRY_AFTER_MAX_SECONDS = 3600;
 
-/** First step of the doubling backoff, in seconds (Section 3). */
+/** First step of the doubling backoff, in seconds (specs/refresh.md#refresh). */
 const BACKOFF_BASE_SECONDS = 60;
 
-/** Reasons with a fixed 3600-second backoff (Section 3). */
+/** Reasons with a fixed 3600-second backoff (specs/refresh.md#refresh). */
 const LONG_BACKOFF_REASONS: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
   "http-401",
   "http-403",
@@ -92,7 +92,7 @@ const REASON_CODES: Record<ReasonCode, true> = {
   internal: true,
 };
 
-/** The request modes of query-protocol.md Section 2. */
+/** The request modes of specs/query-protocol.md#request. */
 export type RefreshMode = "cached" | "auto" | "refresh";
 
 /** Timer functions; injectable so tests need no real waiting. */
@@ -101,7 +101,7 @@ export interface Timers {
   clearTimeout(handle: unknown): void;
 }
 
-/** What the live context provides (refresh.md Section 1); read at each use, never cached. */
+/** What the live context provides (specs/refresh.md#live-context); read at each use, never cached. */
 export interface RefreshHost {
   /** The provider's inventory models (`modelRegistry.getAll()`); `[]` when none. */
   inventory(provider: string): readonly InventoryModel[];
@@ -123,7 +123,7 @@ export interface RefresherOptions {
   host: () => RefreshHost | undefined;
   /**
    * A variable of the pi process's environment, read at each use; `undefined` when unset
-   * (adapter-contract.md Section 3). Only tool providers' credential variables are read.
+   * (specs/adapter-contract.md#credentials). Only tool providers' credential variables are read.
    */
   environment: (variable: string) => string | undefined;
   /**
@@ -151,7 +151,7 @@ export interface RequestOptions {
 export interface Refresher {
   /** Whether a live context exists (query-protocol.md `not-ready` otherwise). */
   ready(): boolean;
-  /** The known providers in ascending ASCII order (refresh.md Section 1); `[]` without host. */
+  /** The known providers in ascending ASCII order (specs/refresh.md#live-context); `[]` without host. */
   knownProviders(): string[];
   /**
    * Records a header observation for the provider, in the shape its adapter spec fixes,
@@ -164,7 +164,7 @@ export interface Refresher {
    * Serves the provider per `mode` and resolves with its entry after any requested refresh
    * settled. Never rejects. `cached`: the entry as it stands. `auto`: refreshes when no fresh
    * capture. `refresh`: refreshes regardless of freshness. A refresh is joined when one is in
-   * flight, suppressed per Section 3 (the current entry is returned), and never started for a
+   * flight, suppressed per specs/refresh.md#refresh (the current entry is returned), and never started for a
    * provider without adapter, a free or adapter-disabled provider, a provider other than a tool
    * provider without inventory models, or without live context. An aborted `signal` resolves at
    * once with the current entry.
@@ -178,7 +178,7 @@ export interface Refresher {
   clear(): void;
 }
 
-/** Backoff in seconds after a failed refresh (or a capture reason), Section 3. */
+/** Backoff in seconds after a failed refresh (or a capture reason), specs/refresh.md#refresh. */
 export function backoffSeconds(
   reason: ReasonCode,
   failureCount: number,
@@ -192,7 +192,7 @@ export function backoffSeconds(
 }
 
 /**
- * The credential checks of adapter-contract.md Section 3, in order: a non-empty `apiKey`, then
+ * The credential checks of specs/adapter-contract.md#credentials, in order: a non-empty `apiKey`, then
  * the endpoint: the origin of `baseUrl` when present, else of every inventory model, equals the
  * provider origin. A tool provider has no provider origin, so the endpoint check is skipped for
  * it. Origins compare as `originOf` normalizes them.
@@ -218,7 +218,7 @@ export function checkCredentials(
   return { apiKey, oauth: credentials.oauth === true };
 }
 
-/** Adapter-private store over the clock (adapter-contract.md Section 2). */
+/** Adapter-private store over the clock (specs/adapter-contract.md#boundary). */
 function createStore(clock: () => number): Store {
   const items = new Map<string, { value: unknown; expiresAt: number | null }>();
   return {
@@ -293,7 +293,7 @@ function failureOf(value: unknown): Outcome {
     : { kind: "failure", reason };
 }
 
-/** Whether any facet of the result's `facets` has state `known` (refresh.md Section 3). */
+/** Whether any facet of the result's `facets` has state `known` (specs/refresh.md#refresh). */
 function hasKnownFacet(facets: unknown): boolean {
   if (!isRecord(facets)) return false;
   return ["plan", "balance", "limits"].some((name) => {
@@ -302,7 +302,7 @@ function hasKnownFacet(facets: unknown): boolean {
   });
 }
 
-/** Section 3 Outcome: an untrusted adapter result becomes a failure or a success. */
+/** specs/refresh.md#refresh Outcome: an untrusted adapter result becomes a failure or a success. */
 function interpret(result: AdapterResult | unknown): Outcome {
   if (!isRecord(result)) return { kind: "failure", reason: "internal" };
   if ("reason" in result) return failureOf(result);
@@ -390,7 +390,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
   const cache = new Map<string, CacheEntry>();
   const stores = new Map<string, Store>();
   const observations = new Map<string, unknown>();
-  /** When each provider's latest header observation was recorded (Section 2, freshness). */
+  /** When each provider's latest header observation was recorded (specs/refresh.md#cache, freshness). */
   const observedAt = new Map<string, number>();
   const transports = new Map<string, Transport>();
 
@@ -402,7 +402,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
   const inventoryOf = (provider: string): readonly InventoryModel[] =>
     options.host()?.inventory(provider) ?? [];
 
-  /** Whether a header observation was recorded after `lastStart` (Section 2, freshness). */
+  /** Whether a header observation was recorded after `lastStart` (specs/refresh.md#cache, freshness). */
   const observedSince = (provider: string, lastStart: number | null): boolean => {
     const at = observedAt.get(provider);
     return at !== undefined && (lastStart === null || at > lastStart);
@@ -437,7 +437,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
     for (const [provider, settings] of Object.entries(configuration.providers)) {
       if (settings.free === true && host.inventory(provider).length > 0) providers.add(provider);
     }
-    // Section 1: every tool provider whose credential variable holds a non-empty value.
+    // specs/refresh.md#live-context: every tool provider whose credential variable holds a non-empty value.
     for (const adapter of adapterMap.values()) {
       const variable = adapter.credentialVariable;
       if (variable === undefined) continue;
@@ -466,7 +466,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
   }
 
   /**
-   * The credentials of the adapter's provider (Section 3): a tool provider's `apiKey` is the
+   * The credentials of the adapter's provider (specs/refresh.md#refresh): a tool provider's `apiKey` is the
    * value of its credential variable, absent when unset, with no `oauth` and no `baseUrl`;
    * every other provider's come from the host.
    */
@@ -483,7 +483,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
     });
   }
 
-  /** Resolves and checks credentials, then builds the adapter's dependencies (Sections 2–3). */
+  /** Resolves and checks credentials, then builds the adapter's dependencies (specs/refresh.md#cache, specs/refresh.md#refresh). */
   async function prepare(
     adapter: Adapter,
     host: RefreshHost,
@@ -525,7 +525,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
   function record(state: CacheEntry, adapter: Adapter, outcome: Outcome, now: number): void {
     if (outcome.kind === "failure") {
       state.failure = { reason: outcome.reason, at: now };
-      // Section 3: an `offline` failure is recorded but changes neither the failure count
+      // specs/refresh.md#refresh: an `offline` failure is recorded but changes neither the failure count
       // nor the backoff end.
       if (outcome.reason !== "offline") {
         state.failureCount += 1;
@@ -652,7 +652,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
       host === undefined ||
       settings.free === true ||
       settings.adapter === false ||
-      // Section 3: only a tool provider needs no inventory model.
+      // specs/refresh.md#refresh: only a tool provider needs no inventory model.
       (adapter.credentialVariable === undefined && host.inventory(provider).length === 0)
     ) {
       return Promise.resolve(entry(provider));

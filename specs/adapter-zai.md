@@ -25,7 +25,7 @@ The three requests run concurrently, each with header `authorization: Bearer <ap
 
 Envelope: a body that is not an object fails with `bad-response`; unless its `success` is `true` and
 its `code` is `200`, the request fails with `vendor-error`. A failed request makes the facets it
-feeds `unavailable` with its reason, except as Section 4 states.
+feeds `unavailable` with its reason, except as [plan](#plan) states.
 
 ## 3. Limits {#limits}
 
@@ -41,7 +41,7 @@ From quota `data.limits[]`; each element is an object, else skipped:
   skipped; a repeated `id` keeps the first in `data.limits[]` order, whatever its `type`.
 - `limit` = `usage`, else `total`; `used` = `currentValue`; `percent` = `percentage` as given,
   negative values included (entry derivation discards them, per
-  [billing-state.md](billing-state.md), Section 3); `resetsAt` = `nextResetTime` (epoch milliseconds); for `tool-calls-monthly`
+  [billing-state.md, limit window](billing-state.md#limit-window)); `resetsAt` = `nextResetTime` (epoch milliseconds); for `tool-calls-monthly`
   without `nextResetTime`, the first instant of the next calendar month in UTC. Non-numbers are
   `null`. `models` `null`; `source` `endpoint`.
 - No window: `limits` is `unavailable` with `empty-response`.
@@ -50,7 +50,7 @@ From quota `data.limits[]`; each element is an object, else skipped:
 
 First that applies: the `productName` of the first plan `data[]` object whose `status` is
 `VALID`, when it is a string that is not empty after cleaning
-([billing-state.md](billing-state.md), Section 7); the quota `data.level` under the same
+([billing-state.md, content restrictions](billing-state.md#content-restrictions)); the quota `data.level` under the same
 condition; `unavailable` with the plan request's reason when that request failed; otherwise
 `unavailable` with `empty-response`. No other field of either body is read.
 

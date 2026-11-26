@@ -6,11 +6,11 @@ owned by [billing-state.md](billing-state.md); refresh behavior by [refresh.md](
 
 ## 1. Channels {#channels}
 
-| Channel            | Direction           | Payload                           |
-| ------------------ | ------------------- | --------------------------------- |
-| `purse:query:v1`   | consumer → service  | A request (Section 2).            |
-| `purse:changed:v1` | service → consumers | A notification (Section 5).       |
-| `purse:observe:v1` | emitter → service   | A forwarded response (Section 7). |
+| Channel            | Direction           | Payload                                                           |
+| ------------------ | ------------------- | ----------------------------------------------------------------- |
+| `purse:query:v1`   | consumer → service  | A request ([request](#request)).                                  |
+| `purse:changed:v1` | service → consumers | A notification ([change notification](#change-notification)).     |
+| `purse:observe:v1` | emitter → service   | A forwarded response ([forwarded response](#forwarded-response)). |
 
 The service is pi-dent-purse. The host bus delivers an event synchronously to every listener, in
 registration order, during `emit`; a listener's code before its first `await` runs inside
@@ -18,13 +18,13 @@ registration order, during `emit`; a listener's code before its first `await` ru
 
 ## 2. Request {#request}
 
-| Field       | Type                                   | Contract                                                          |
-| ----------- | -------------------------------------- | ----------------------------------------------------------------- |
-| `providers` | string[]?                              | Provider ids. Omitted: every known provider. Duplicates collapse. |
-| `maxWaitMs` | number?                                | Finite and ≥ 0: caps the reply's settlement time (Section 3).     |
-| `mode`      | `"cached"` \| `"auto"` \| `"refresh"`? | Default `cached`.                                                 |
-| `signal`    | AbortSignal?                           | Abort cancels the request.                                        |
-| `respond`   | `(reply: Promise<Reply>) => boolean`   | Required. The offer callback.                                     |
+| Field       | Type                                   | Contract                                                                                        |
+| ----------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `providers` | string[]?                              | Provider ids. Omitted: every known provider. Duplicates collapse.                               |
+| `maxWaitMs` | number?                                | Finite and ≥ 0: caps the reply's settlement time ([service obligations](#service-obligations)). |
+| `mode`      | `"cached"` \| `"auto"` \| `"refresh"`? | Default `cached`.                                                                               |
+| `signal`    | AbortSignal?                           | Abort cancels the request.                                                                      |
+| `respond`   | `(reply: Promise<Reply>) => boolean`   | Required. The offer callback.                                                                   |
 
 A provider id matches the [ECMAScript] pattern `^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$`; a
 `providers` string that does not is not served and has no entry in the reply. A
@@ -32,13 +32,13 @@ A provider id matches the [ECMAScript] pattern `^[A-Za-z0-9][A-Za-z0-9._~-]{0,12
 `removeEventListener` are functions. A field whose value is `undefined` is omitted. Unknown
 request fields are ignored.
 
-`mode` is the mode of [refresh.md](refresh.md), Section 3, applied per served provider.
+`mode` is the mode of [refresh.md, refresh](refresh.md#refresh), applied per served provider.
 
 A requested refresh is subject to eligibility, single-flight, minimum interval, and backoff
-([refresh.md](refresh.md), Section 3); a query never requests a bypassing refresh. With status
-`ok`, a provider's entry is the one [refresh.md](refresh.md), Section 2 derives once that
+([refresh.md, refresh](refresh.md#refresh)); a query never requests a bypassing refresh. With status
+`ok`, a provider's entry is the one [refresh.md, cache](refresh.md#cache) derives once that
 provider's requested refresh, if any, settled, or, when that refresh has not settled by the time
-Section 3 requires the reply to settle, the one derived at that time; the providers are served
+[service obligations](#service-obligations) requires the reply to settle, the one derived at that time; the providers are served
 concurrently.
 
 ## 3. Service obligations {#service-obligations}
@@ -52,9 +52,9 @@ concurrently.
   `maxWaitMs`, it MUST settle no later than `maxWaitMs` milliseconds after the offer; a reply
   unsettled then settles `ok`, and its refreshes continue.
 - `status` selection, first that applies:
-  1. a field violates Section 2 → `bad-request`; a `providers` string outside the pattern is
+  1. a field violates [request](#request) → `bad-request`; a `providers` string outside the pattern is
      not a violation;
-  2. no live context ([refresh.md](refresh.md), Section 1) → `not-ready`;
+  2. no live context ([refresh.md, live context and host data](refresh.md#live-context)) → `not-ready`;
   3. `signal` is aborted while a provider entry is not ready (none is with no provider to
      serve) → `cancelled`, settled at abort;
   4. otherwise `ok`.
@@ -69,14 +69,14 @@ concurrently.
 | Field         | Type                                                | Contract                                                                                                                       |
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `protocol`    | `1`                                                 |                                                                                                                                |
-| `status`      | `ok` \| `not-ready` \| `bad-request` \| `cancelled` | Section 3.                                                                                                                     |
+| `status`      | `ok` \| `not-ready` \| `bad-request` \| `cancelled` | [service obligations](#service-obligations).                                                                                   |
 | `generatedAt` | number                                              | Epoch milliseconds at settlement.                                                                                              |
 | `providers`   | Record\<string, ProviderEntry>                      | With `ok`: one provider entry per served provider id (none for `providers: []`); key order is not significant. Otherwise `{}`. |
 
 ## 5. Change notification {#change-notification}
 
 A change notification is `{ "protocol": 1, "providers": [<provider id>, …] }`, emitted when
-[refresh.md](refresh.md), Sections 1 and 3 require. It carries no billing data; consumers re-query,
+[refresh.md, live context and host data](refresh.md#live-context), [refresh.md, refresh](refresh.md#refresh) require. It carries no billing data; consumers re-query,
 `cached` mode sufficing.
 
 ## 6. Consumer obligations {#consumer-obligations}
@@ -87,7 +87,7 @@ A change notification is `{ "protocol": 1, "providers": [<provider id>, …] }`,
   absent.
 - A consumer applies its own deadline to an accepted reply: with `maxWaitMs` the bound is
   `maxWaitMs` milliseconds plus a margin; without it, the refresh deadline of 15 seconds
-  ([refresh.md](refresh.md), Section 3) plus a margin. Expiry is the outcome `timeout`.
+  ([refresh.md, refresh](refresh.md#refresh)) plus a margin. Expiry is the outcome `timeout`.
 - `no-service` and `timeout` are consumer-local outcomes; the service MUST NOT send them.
 - A consumer MUST ignore unknown fields. An unknown `status` of a provider entry is treated as
   `unavailable`; an unknown reason code, unit, source, or window id is kept opaque.
@@ -101,10 +101,10 @@ extension created. `headers` holds the response headers, every value a string.
 
 - pi-dent-purse MUST ignore a payload that is not an object, whose `protocol` is not `1`, whose
   `provider` is not a string, or whose `headers` is not an object with only string values.
-- Otherwise, with a boot window ([refresh.md](refresh.md), Section 1), pi-dent-purse handles it as an
+- Otherwise, with a boot window ([refresh.md, live context and host data](refresh.md#live-context)), pi-dent-purse handles it as an
   `after_provider_response` event with those headers whose current model has provider
-  `provider` ([adapter-anthropic.md](adapter-anthropic.md), Section 4;
-  [adapter-amd.md](adapter-amd.md), Section 2). It sends no reply.
+  `provider` ([adapter-anthropic.md, header observations](adapter-anthropic.md#header-observations);
+  [adapter-amd.md, header observations](adapter-amd.md#header-observations)). It sends no reply.
 - An emitter MUST NOT forward a response the host event already reaches pi-dent-purse with, and MUST
   NOT fail its own work when `emit` throws.
 

@@ -1,5 +1,5 @@
 /**
- * Guided models (user-interface.md Section 1): the provider and model ids the session
+ * Guided models (specs/user-interface.md#purse-command): the provider and model ids the session
  * branch's model guidance names. The module is pure — it reads no host API, network, file,
  * or clock — and parses the message text, so it needs no other extension.
  */

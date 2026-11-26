@@ -15,7 +15,7 @@ authentication. Shared behavior is owned by [adapter-contract.md](adapter-contra
 
 ## 2. Authentication {#authentication}
 
-After the checks of [adapter-contract.md](adapter-contract.md), Section 3: `oauth` MUST be
+After the checks of [adapter-contract.md, credentials and checks](adapter-contract.md#credentials): `oauth` MUST be
 `true`; otherwise the result is a whole failure with `unsupported-auth` and no request is made.
 The token is the `apiKey` of the first `credentials` call.
 
@@ -30,12 +30,12 @@ The token is the `apiKey` of the first `credentials` call.
 
 On `http-401`, the adapter MUST call `credentials` once more; when it returns a token that
 differs, the adapter repeats the request once with it. When there is no repeat, or the repeat
-fails ([adapter-contract.md](adapter-contract.md), Section 2), the usage request's failure is
+fails ([adapter-contract.md, boundary](adapter-contract.md#boundary)), the usage request's failure is
 the first request's `http-401`, whatever the repeat's own reason; a successful repeat's body is
 used as below.
 
 A body that is not an object is `bad-response`. Unknown keys are ignored. The provider-wide
-windows come first, in this order, then the scoped windows (Section 3.1):
+windows come first, in this order, then the scoped windows ([scoped windows](#scoped-windows)):
 
 | Body key    | `id`        | `label` | `windowSeconds` | `models` |
 | ----------- | ----------- | ------- | --------------- | -------- |
@@ -54,7 +54,7 @@ windows come first, in this order, then the scoped windows (Section 3.1):
 A scoped window comes from the body's `limits` array, considered per element in body order. An
 element is a scoped element when it is an object whose `kind` is `weekly_scoped`, whose `scope`
 and `scope.model` are objects, and whose `scope.model.display_name` is present after the
-cleaning of [billing-state.md](billing-state.md), Section 7; `<name>` is that cleaned display
+cleaning of [billing-state.md, content restrictions](billing-state.md#content-restrictions); `<name>` is that cleaned display
 name lowercased, and only the first scoped element for a `<name>` is considered. A considered
 element yields a window:
 
@@ -76,7 +76,7 @@ element yields a window:
 ## 4. Header observations {#header-observations}
 
 pi-dent-purse MUST handle the host `after_provider_response` event and forwarded responses
-([query-protocol.md](query-protocol.md), Section 7). When the handler context's current
+([query-protocol.md, forwarded response](query-protocol.md#forwarded-response)). When the handler context's current
 model has provider `anthropic` and the event headers contain
 `anthropic-ratelimit-unified-5h-utilization` or `anthropic-ratelimit-unified-7d-utilization`
 (header names compare case-insensitively), it records a header observation for provider
@@ -94,21 +94,21 @@ milliseconds, and each window `{ percent, resetsAt }`:
 A header that is absent, or whose value, trimmed, is empty or does not parse as a finite
 [ECMAScript] number, gives `null`.
 
-When the usage request fails (Section 3) with a reason other than `internal` and a header observation younger than 3600 seconds
+When the usage request fails ([usage request](#usage-request)) with a reason other than `internal` and a header observation younger than 3600 seconds
 (`clock() − observedAt < 3600000`) exists, the
 adapter returns, instead of the failure: `limits` known with windows `five-hour` (from `fiveHour`) and
-`weekly` (from `weekly`) as in Section 3 except `source` `headers`, `percent` and `resetsAt`
+`weekly` (from `weekly`) as in [usage request](#usage-request) except `source` `headers`, `percent` and `resetsAt`
 from the observation, both windows present even when unobserved, `capturedAt` the
-`observedAt`, and `captureReason` the usage request's failure reason. The checks of Sections 2
-and [adapter-contract.md](adapter-contract.md), Section 3 are not usage request failures and
+`observedAt`, and `captureReason` the usage request's failure reason. The checks of [authentication](#authentication)
+and [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) are not usage request failures and
 never use the observation.
 
 ## 5. Normative references {#references}
 
 - [ISO 8601] ISO 8601-1:2019 Date and time — Representations for information interchange,
-  Part 1, clause 5.4 (date and time of day): the `resets_at` format of Section 3.
+  Part 1, clause 5.4 (date and time of day): the `resets_at` format of [usage request](#usage-request).
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 7.1.4.1.1
-  (StringToNumber): the parsing of header values in Section 4.
+  (StringToNumber): the parsing of header values in [header observations](#header-observations).
 
 ## 6. Specification gaps {#gaps}
 

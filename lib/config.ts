@@ -5,10 +5,10 @@
  * `parseConfiguration` is pure: file text, path, and environment values in; the loaded
  * configuration and its diagnostics out. `loadConfiguration` adds the one effect, reading the
  * file, through an injectable reader so tests need no home directory. The caller keeps the
- * result as the boot window's image; the file is read once there (Section 1).
+ * result as the boot window's image; the file is read once there (specs/config-file.md#file).
  *
  * Not fixed by the spec: the shape of a diagnostic and the message texts; here a diagnostic
- * carries the file path and the key path it names (Section 4), and its `message` is
+ * carries the file path and the key path it names (specs/config-file.md#diagnostics), and its `message` is
  * `"<file>: <key path>: <problem>"`, ready to be reported as `purse: <message>`.
  */
 
@@ -32,58 +32,58 @@ import {
   type SeverityThresholds,
 } from "./state.ts";
 
-/** One rate field's override: a number ≥ 0, or `null` for unknown (Section 2, prices.md Section 2). */
+/** One rate field's override: a number ≥ 0, or `null` for unknown (specs/config-file.md#keys, specs/prices.md#derivation). */
 export type RateOverrides = { [Field in keyof Rates]?: number | null };
 
-/** A price schedule without its computed fields (Section 2, prices.md Section 3). */
+/** A price schedule without its computed fields (specs/config-file.md#keys, specs/prices.md#schedule). */
 export type ScheduleConfig = Omit<Schedule, "active" | "changesAt">;
 
 /**
- * One provider's configuration entry (Section 2): the adapter's `ProviderConfiguration`
+ * One provider's configuration entry (specs/config-file.md#keys): the adapter's `ProviderConfiguration`
  * (entry-derivation settings plus `project`) and the price keys.
  */
 export interface ProviderConfig extends ProviderConfiguration {
-  /** Rate overrides keyed by model id (prices.md Section 2). */
+  /** Rate overrides keyed by model id (specs/prices.md#derivation). */
   prices?: Record<string, RateOverrides>;
-  /** The price schedule, or `null` to disable the built-in one (prices.md Section 3). */
+  /** The price schedule, or `null` to disable the built-in one (specs/prices.md#schedule). */
   schedule?: ScheduleConfig | null;
 }
 
-/** A problem reported to the user about the configuration file or environment (Section 4). */
+/** A problem reported to the user about the configuration file or environment (specs/config-file.md#diagnostics). */
 export interface Diagnostic {
   /** The path the diagnostic names: the configuration file, or the offending `PURSE_CONF` value. */
   file: string;
   /** The key path it names, e.g. `providers.zai.ttlSeconds`; `""` when there is no key. */
   keyPath: string;
-  /** The message, reported as `purse: <message>` (Section 4). */
+  /** The message, reported as `purse: <message>` (specs/config-file.md#diagnostics). */
   message: string;
 }
 
-/** The environment values configuration reads (Section 3). */
+/** The environment values configuration reads (specs/config-file.md#environment). */
 export interface ConfigurationEnv {
   PURSE_CONF?: string | undefined;
   PURSE_OFFLINE?: string | undefined;
 }
 
-/** The configuration file's path, with any diagnostic about `PURSE_CONF` (Sections 1, 3). */
+/** The configuration file's path, with any diagnostic about `PURSE_CONF` (specs/config-file.md#file, specs/config-file.md#environment). */
 export interface ConfigurationLocation {
   path: string;
   diagnostics: Diagnostic[];
 }
 
-/** The configuration loaded for a boot window (Sections 1–3). */
+/** The configuration loaded for a boot window (specs/config-file.md#file, specs/config-file.md#keys, specs/config-file.md#environment). */
 export interface LoadedConfiguration {
-  /** The file the values came from; read once per boot window (Section 1). */
+  /** The file the values came from; read once per boot window (specs/config-file.md#file). */
   path: string;
-  /** Per-provider settings; `{}` when absent (Section 2). */
+  /** Per-provider settings; `{}` when absent (specs/config-file.md#keys). */
   providers: Record<string, ProviderConfig>;
-  /** Percent thresholds; the defaults when absent or invalid (Section 2). */
+  /** Percent thresholds; the defaults when absent or invalid (specs/config-file.md#keys). */
   severity: SeverityThresholds;
-  /** Whether the status line is enabled (Section 2). */
+  /** Whether the status line is enabled (specs/config-file.md#keys). */
   statusLine: boolean;
-  /** `PURSE_OFFLINE` is `1`: refreshes are disabled (Section 3, refresh.md Section 3). */
+  /** `PURSE_OFFLINE` is `1`: refreshes are disabled (specs/config-file.md#environment, specs/refresh.md#refresh). */
   offline: boolean;
-  /** One per problem, in the order found (Sections 2, 4). */
+  /** One per problem, in the order found (specs/config-file.md#keys, specs/config-file.md#diagnostics). */
   diagnostics: Diagnostic[];
 }
 
@@ -95,23 +95,23 @@ export interface ConfigurationDependencies {
   readFile?: (path: string) => string | null;
 }
 
-/** The configuration file's path below the home directory (Section 1). */
+/** The configuration file's path below the home directory (specs/config-file.md#file). */
 const CONFIG_FILE_SEGMENTS: readonly string[] = [".pi", "purse", "purse.conf"];
 
-/** `ttlSeconds` bounds (Section 2). */
+/** `ttlSeconds` bounds (specs/config-file.md#keys). */
 const TTL_SECONDS_MIN = 60;
 const TTL_SECONDS_MAX = 86400;
 
-/** `statusLine`'s default (Section 2). */
+/** `statusLine`'s default (specs/config-file.md#keys). */
 const DEFAULT_STATUS_LINE = true;
 
-/** The provider-id pattern (query-protocol.md Section 2). */
+/** The provider-id pattern (specs/query-protocol.md#request). */
 const PROVIDER_ID = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/;
 
-/** Root keys (Section 2). */
+/** Root keys (specs/config-file.md#keys). */
 const ROOT_KEYS: readonly string[] = ["providers", "severity", "statusLine"];
 
-/** Provider keys (Section 2); `project` is allowed on `google` only. */
+/** Provider keys (specs/config-file.md#keys); `project` is allowed on `google` only. */
 const PROVIDER_KEYS: readonly string[] = [
   "free",
   "adapter",
@@ -121,7 +121,7 @@ const PROVIDER_KEYS: readonly string[] = [
   "schedule",
 ];
 
-/** Provider keys that are ignored, each with a diagnostic, on a free provider (Section 2). */
+/** Provider keys that are ignored, each with a diagnostic, on a free provider (specs/config-file.md#keys). */
 const FREE_IGNORED_KEYS: readonly string[] = [
   "adapter",
   "ttlSeconds",
@@ -131,25 +131,25 @@ const FREE_IGNORED_KEYS: readonly string[] = [
   "project",
 ];
 
-/** A cloud project id or number (Section 2, `project`). */
+/** A cloud project id or number (specs/config-file.md#keys, `project`). */
 const PROJECT = /^(?:[a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]{1,20})$/;
 
-/** Rate fields of a `prices` entry (Section 2). */
+/** Rate fields of a `prices` entry (specs/config-file.md#keys). */
 const RATE_KEYS: readonly (keyof Rates)[] = ["input", "output", "cacheRead", "cacheWrite"];
 
-/** Schedule keys (Section 2). */
+/** Schedule keys (specs/config-file.md#keys). */
 const SCHEDULE_KEYS: readonly string[] = ["multiplier", "timeZone", "windows"];
 
-/** Schedule window keys (prices.md Section 3). */
+/** Schedule window keys (specs/prices.md#schedule). */
 const WINDOW_KEYS: readonly string[] = ["days", "from", "to"];
 
-/** Severity keys (Section 2). */
+/** Severity keys (specs/config-file.md#keys). */
 const SEVERITY_KEYS: readonly string[] = ["low", "critical"];
 
-/** `from` of a schedule window: `HH:MM`, 00:00–23:59 (prices.md Section 3). */
+/** `from` of a schedule window: `HH:MM`, 00:00–23:59 (specs/prices.md#schedule). */
 const FROM_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** `to` of a schedule window: `HH:MM` up to `24:00` (prices.md Section 3). */
+/** `to` of a schedule window: `HH:MM` up to `24:00` (specs/prices.md#schedule). */
 const TO_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -169,7 +169,7 @@ function diagnostic(file: string, keyPath: string, problem: string): Diagnostic 
   return { file, keyPath, message: `${where}: ${problem}` };
 }
 
-/** Report one diagnostic per key not in `allowed` (Section 2: unknown keys). */
+/** Report one diagnostic per key not in `allowed` (specs/config-file.md#keys: unknown keys). */
 function reportUnknownKeys(
   value: Record<string, unknown>,
   allowed: readonly string[],
@@ -212,7 +212,7 @@ function localTimeMinutes(value: string, allowEnd: boolean): number | null {
   return Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
 }
 
-/** One `prices` entry's overrides (Section 2); violated fields are omitted. */
+/** One `prices` entry's overrides (specs/config-file.md#keys); violated fields are omitted. */
 function parseRateOverrides(
   value: unknown,
   keyPath: string,
@@ -240,7 +240,7 @@ function parseRateOverrides(
   return overrides;
 }
 
-/** `prices`: overrides keyed by model id (Section 2). */
+/** `prices`: overrides keyed by model id (specs/config-file.md#keys). */
 function parsePrices(
   value: unknown,
   keyPath: string,
@@ -264,7 +264,7 @@ function parsePrices(
   return prices;
 }
 
-/** One schedule window (prices.md Section 3); `null` when it violates its contract. */
+/** One schedule window (specs/prices.md#schedule); `null` when it violates its contract. */
 function parseScheduleWindow(
   value: unknown,
   keyPath: string,
@@ -316,7 +316,7 @@ function parseScheduleWindow(
   return { days, from: fromText, to: toText };
 }
 
-/** `schedule` (Section 2): its value, `null` for a disabled schedule, `undefined` when invalid. */
+/** `schedule` (specs/config-file.md#keys): its value, `null` for a disabled schedule, `undefined` when invalid. */
 function parseSchedule(
   value: unknown,
   keyPath: string,
@@ -370,7 +370,7 @@ function parseSchedule(
   return { multiplier, timeZone, windows };
 }
 
-/** One provider's entry (Section 2); violated keys are omitted, a non-object entry is `null`. */
+/** One provider's entry (specs/config-file.md#keys); violated keys are omitted, a non-object entry is `null`. */
 function parseProvider(
   value: unknown,
   providerId: string,
@@ -464,7 +464,7 @@ function parseProvider(
   return config;
 }
 
-/** `providers` (Section 2); entries with an invalid provider id are ignored. */
+/** `providers` (specs/config-file.md#keys); entries with an invalid provider id are ignored. */
 function parseProviders(
   value: unknown,
   file: string,
@@ -492,7 +492,7 @@ function parseProviders(
   return providers;
 }
 
-/** `severity` (Section 2): each invalid field defaults; an invalid order defaults both. */
+/** `severity` (specs/config-file.md#keys): each invalid field defaults; an invalid order defaults both. */
 function parseSeverity(
   value: unknown,
   file: string,
@@ -527,7 +527,7 @@ function parseSeverity(
 
 /**
  * The configuration file's path: `PURSE_CONF` when it is absolute, else
- * `~/.pi/purse/purse.conf` (Sections 1, 3).
+ * `~/.pi/purse/purse.conf` (specs/config-file.md#file, specs/config-file.md#environment).
  */
 export function configurationPath(env: ConfigurationEnv, homeDir: string): ConfigurationLocation {
   const configured = env.PURSE_CONF;
@@ -543,7 +543,7 @@ export function configurationPath(env: ConfigurationEnv, homeDir: string): Confi
 
 /**
  * The configuration from the file text (`null` for a missing file), its path, and the
- * environment (Sections 1–3). Pure: no file is read, no clock, no host API.
+ * environment (specs/config-file.md#file, specs/config-file.md#keys, specs/config-file.md#environment). Pure: no file is read, no clock, no host API.
  */
 export function parseConfiguration(
   text: string | null,
@@ -560,7 +560,7 @@ export function parseConfiguration(
     diagnostics,
   };
 
-  // A missing file, or one holding no JSON value, is an empty configuration, silently (Section 1).
+  // A missing file, or one holding no JSON value, is an empty configuration, silently (specs/config-file.md#file).
   if (text === null || stripComments(text).trim() === "") return configuration;
 
   const errors: ParseError[] = [];
@@ -609,7 +609,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** `readFileSync` with a missing file as `null` and every other failure thrown (Section 1). */
+/** `readFileSync` with a missing file as `null` and every other failure thrown (specs/config-file.md#file). */
 function readFileText(path: string): string | null {
   try {
     return readFileSync(path, "utf8");
@@ -620,7 +620,7 @@ function readFileText(path: string): string | null {
 }
 
 /**
- * Resolve the path, read the file once, and parse it (Sections 1–3). A read failure other
+ * Resolve the path, read the file once, and parse it (specs/config-file.md#file, specs/config-file.md#keys, specs/config-file.md#environment). A read failure other
  * than a missing file is one diagnostic and an empty configuration. Call it once per boot
  * window, at the first `session_start`, and keep the result.
  */

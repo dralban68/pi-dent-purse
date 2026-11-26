@@ -16,20 +16,20 @@ object produces one diagnostic and an empty configuration.
 
 ## 2. Keys {#keys}
 
-| Root key     | Type                           | Default                         | Contract                                                                                                                                      |
-| ------------ | ------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `providers`  | Record\<provider id, Provider> | `{}`                            | Per-provider settings. A key not matching the provider-id pattern of [query-protocol.md](query-protocol.md), Section 2, is a violation.       |
-| `severity`   | `{ low?, critical? }`          | `{ "low": 75, "critical": 90 }` | Percent thresholds ([billing-state.md](billing-state.md), Section 5). Each field is a number; after defaulting, 0 < `low` < `critical` ≤ 100. |
-| `statusLine` | boolean                        | `true`                          | Enables the status line ([user-interface.md](user-interface.md)).                                                                             |
+| Root key     | Type                           | Default                         | Contract                                                                                                                                              |
+| ------------ | ------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `providers`  | Record\<provider id, Provider> | `{}`                            | Per-provider settings. A key not matching the provider-id pattern of [query-protocol.md, request](query-protocol.md#request), is a violation.         |
+| `severity`   | `{ low?, critical? }`          | `{ "low": 75, "critical": 90 }` | Percent thresholds ([billing-state.md, severity](billing-state.md#severity)). Each field is a number; after defaulting, 0 < `low` < `critical` ≤ 100. |
+| `statusLine` | boolean                        | `true`                          | Enables the status line ([user-interface.md](user-interface.md)).                                                                                     |
 
 | Provider key | Type                                          | Contract                                                                                                                                                                           |
 | ------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `free`       | boolean?                                      | `true` declares a free provider ([billing-state.md](billing-state.md), Section 2; [prices.md](prices.md), Section 2).                                                              |
-| `adapter`    | boolean?                                      | `false` disables the provider's adapter ([billing-state.md](billing-state.md), Section 2).                                                                                         |
-| `ttlSeconds` | integer?                                      | 60–86400; the provider's freshness period ([refresh.md](refresh.md), Section 2).                                                                                                   |
-| `lowBalance` | number?                                       | ≥ 0; the provider's low-balance threshold ([billing-state.md](billing-state.md), Section 5).                                                                                       |
-| `prices`     | Record\<model id, Rates>?                     | Rate overrides ([prices.md](prices.md), Section 2); any string is a model id. Rates: `{ input?, output?, cacheRead?, cacheWrite? }`, each a number ≥ 0 or `null`.                  |
-| `schedule`   | `{ multiplier, timeZone, windows }` \| `null` | A price schedule per [prices.md](prices.md), Section 3, without computed fields; `null` disables the built-in one.                                                                 |
+| `free`       | boolean?                                      | `true` declares a free provider ([billing-state.md, status](billing-state.md#status); [prices.md, derivation](prices.md#derivation)).                                              |
+| `adapter`    | boolean?                                      | `false` disables the provider's adapter ([billing-state.md, status](billing-state.md#status)).                                                                                     |
+| `ttlSeconds` | integer?                                      | 60–86400; the provider's freshness period ([refresh.md, cache](refresh.md#cache)).                                                                                                 |
+| `lowBalance` | number?                                       | ≥ 0; the provider's low-balance threshold ([billing-state.md, severity](billing-state.md#severity)).                                                                               |
+| `prices`     | Record\<model id, Rates>?                     | Rate overrides ([prices.md, derivation](prices.md#derivation)); any string is a model id. Rates: `{ input?, output?, cacheRead?, cacheWrite? }`, each a number ≥ 0 or `null`.      |
+| `schedule`   | `{ multiplier, timeZone, windows }` \| `null` | A price schedule per [prices.md, schedule](prices.md#schedule), without computed fields; `null` disables the built-in one.                                                         |
 | `project`    | string?                                       | `google` only: the cloud project owning the API key ([adapter-google.md](adapter-google.md)), matching the [ECMAScript] pattern `^(?:[a-z][a-z0-9-]{4,28}[a-z0-9]\|[0-9]{1,20})$`. |
 
 Loading rules, in this order of precedence:
@@ -68,8 +68,8 @@ reports it.
 | Variable                | Contract                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | `PURSE_CONF`            | Absolute path of the configuration file. A relative value produces one diagnostic and is ignored. |
-| `PURSE_OFFLINE`         | `1` disables refreshes ([refresh.md](refresh.md), Section 3); other values are ignored.           |
-| `PURSE_EXA_SERVICE_KEY` | The `exa` credential variable ([adapter-exa.md](adapter-exa.md), Section 1).                      |
+| `PURSE_OFFLINE`         | `1` disables refreshes ([refresh.md, refresh](refresh.md#refresh)); other values are ignored.     |
+| `PURSE_EXA_SERVICE_KEY` | The `exa` credential variable ([adapter-exa.md, constants](adapter-exa.md#constants)).            |
 
 ## 4. Diagnostics {#diagnostics}
 
@@ -83,7 +83,7 @@ fail the extension.
 ## 5. Normative references {#references}
 
 - [RFC 8259] The JavaScript Object Notation (JSON) Data Interchange Format, T. Bray, 2017:
-  the grammar of Section 1, which this specification extends with comments and trailing commas.
+  the grammar of [file](#file), which this specification extends with comments and trailing commas.
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
   (RegExp): the syntax and matching of the patterns in this specification, compiled with the
   `u` flag.

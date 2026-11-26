@@ -1,7 +1,7 @@
 # Exa adapter specification
 
 This document specifies the adapter for provider `exa`, a tool provider
-([adapter-contract.md](adapter-contract.md), Section 1) for the Exa search API, read with an Exa
+([adapter-contract.md, adapters](adapter-contract.md#adapters)) for the Exa search API, read with an Exa
 team service key. Shared behavior is owned by [adapter-contract.md](adapter-contract.md).
 
 ## 1. Constants {#constants}
@@ -26,13 +26,12 @@ object is `bad-response`.
 - A failed request leaves `balance` `unavailable` with its reason.
 - `credits_usd`, when a finite number, yields one item: `amount` that number, `currency` `USD`,
   `currencyAssumed` `false`, `gatesUsage` `true`. Otherwise the body is `bad-response`: `balance`
-  is `unavailable` with it, and the request failed ([adapter-contract.md](adapter-contract.md),
-  Section 2).
+  is `unavailable` with it, and the request failed ([adapter-contract.md, boundary](adapter-contract.md#boundary)).
 
 ## 3. Limits {#limits}
 
 `limits` holds one window, the team's spend over the 30 days before the run. It is computed from
-the key list and key usage requests below. The credits request of Section 2 is issued first and
+the key list and key usage requests below. The credits request of [balance](#balance) is issued first and
 the key list request right after it, without waiting for the credits response:
 
 1. Key list: `GET https://admin-api.exa.ai/team-management/api-keys`. A body whose `apiKeys` is
@@ -68,9 +67,9 @@ reason; a key usage request is not issued once one has failed. Otherwise the win
 ## 4. Normative references {#references}
 
 - [ECMAScript] ECMAScript 2023 Language Specification, ECMA-262 14th edition, clause 22.2
-  (RegExp): the syntax and matching of the pattern in Section 3, compiled with the `u` flag.
+  (RegExp): the syntax and matching of the pattern in [limits](#limits), compiled with the `u` flag.
 - [RFC 3339] Date and Time on the Internet: Timestamps, G. Klyne and C. Newman, 2002, Section
-  5.6: the `start_date` and `end_date` values of Section 3.
+  5.6: the `start_date` and `end_date` values of [limits](#limits).
 
 ## 5. Specification gaps {#gaps}
 
