@@ -2,7 +2,7 @@
 
 A pi extension that collects per-provider LLM billing state and serves it to other extensions and the user.
 
-This repository follows the dx repo standard.
+This repository follows the dev repo standard.
 
 ## Read first
 
