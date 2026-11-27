@@ -50,7 +50,8 @@ units; per provider, lines in this order:
    or empty after character removal), capture age (or `never`), `stale` when stale, and the
    status when it is not `ok`.
 2. `reason: <reason>` when `reason` is non-null.
-3. Per limit window: label; `<percent>%`, or `?` when `percent` is `null`, or nothing when
+3. Per limit window: label; `<percent>% used` — `percent` is the share of the allowance
+   consumed ([billing-state.md, limit window](billing-state.md#limit-window)) — or `?` when `percent` is `null`, or nothing when
    `percent` and `limit` are both `null` and `used` is known; then `<used>/<limit> <unit>` when
    `limit` is known, `<used> <unit>` when only `used` is known, an unknown `used` rendered `?`
    (with unit `currency`, the window's `currency` code as the unit, and `used` and `limit`

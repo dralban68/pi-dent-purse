@@ -188,6 +188,8 @@ function limitLine(window: LimitWindow, now: number): string {
   // specs/user-interface.md#billing-report: no percent when it is unknown, the limit unknown, and used known.
   if (!(window.percent === null && window.limit === null && window.used !== null)) {
     line += ` ${formatPercent(window.percent)}`;
+    // specs/user-interface.md#billing-report: a known percent reads `<percent>% used`.
+    if (window.percent !== null) line += " used";
   }
   if (window.limit !== null) {
     line += ` ${amount(window.used)}/${amount(window.limit)} ${unitText(window)}`;

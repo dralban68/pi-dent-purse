@@ -374,7 +374,7 @@ test("report: an emoji plan never makes a line wider than the width", () => {
 test("report: a full entry renders header, limits, balance and models", () => {
   assert.deepEqual(linesOf(providerEntry()), [
     "zai ok pro 1m",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "  zai-large 1 2 0.1 0.2",
   ]);
@@ -538,11 +538,11 @@ test("report: limit windows render percent, used/limit and reset", () => {
     ),
     [
       "zai ok pro 1m",
-      "  5h 42.5%",
-      "  day 0.075% 1500/2000000 tokens resets in 4h",
-      "  credits 30% 3.00/10.00 EUR",
+      "  5h 42.5% used",
+      "  day 0.075% used 1500/2000000 tokens resets in 4h",
+      "  credits 30% used 3.00/10.00 EUR",
       "  week ?",
-      "  requests 5% 5/100 requests resets in 0s",
+      "  requests 5% used 5/100 requests resets in 0s",
     ],
   );
 });
@@ -572,7 +572,7 @@ test("report: a known percent with only used known renders both", () => {
         },
       }),
     ),
-    ["zai ok pro 1m", "  tokens 50% 1500 tokens"],
+    ["zai ok pro 1m", "  tokens 50% used 1500 tokens"],
   );
 });
 
@@ -613,7 +613,12 @@ test("report: a currency window renders used and limit with two decimals", () =>
         },
       }),
     ),
-    ["zai ok pro 1m", "  spend 12.35 USD", "  cap ? ?/10.00 EUR", "  budget 62.5% 2.50/4.00 GBP"],
+    [
+      "zai ok pro 1m",
+      "  spend 12.35 USD",
+      "  cap ? ?/10.00 EUR",
+      "  budget 62.5% used 2.50/4.00 GBP",
+    ],
   );
 });
 
@@ -758,7 +763,7 @@ test("report: vendor text cannot inject control sequences", () => {
   }
   assert.deepEqual(lines, [
     "z[2Jai ok ]0;titlepro 1m",
-    "  5h[31m 50%",
+    "  5h[31m 50% used",
     "  10.00 US[0mD",
     "  model[1m 1 2 0.1 0.2",
   ]);
@@ -782,7 +787,7 @@ test("report: providers in ascending ASCII order, separated by an empty line", (
     "openai ok — 1m",
     "",
     "zai ok pro 1m",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "  zai-large 1 2 0.1 0.2",
   ]);
@@ -811,7 +816,12 @@ test("report: the guided view keeps only guided models and their providers", () 
       ],
     },
   );
-  assert.deepEqual(lines, ["zai ok pro 1m", "  5h 50%", "  10.00 USD", "  glm-5.3 1 2 0.1 0.2"]);
+  assert.deepEqual(lines, [
+    "zai ok pro 1m",
+    "  5h 50% used",
+    "  10.00 USD",
+    "  glm-5.3 1 2 0.1 0.2",
+  ]);
 });
 
 test("report: the guided view renders nothing when no provider has a guided model", () => {
@@ -835,11 +845,11 @@ test("report: the guided view shows a provider without models whole", () => {
   );
   assert.deepEqual(lines, [
     "exa ok pro 1m",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "",
     "zai ok pro 1m",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "  glm-5.3 1 2 0.1 0.2",
   ]);
@@ -1271,7 +1281,9 @@ test("command: the non-TUI report is one info notification with the report lines
   await command.handler("zai", fake.ctx);
   assert.deepEqual(fake.notifications, [
     {
-      message: ["zai ok pro 1m", "  5h 50%", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join("\n"),
+      message: ["zai ok pro 1m", "  5h 50% used", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join(
+        "\n",
+      ),
       type: "info",
     },
   ]);
@@ -1325,7 +1337,9 @@ test("command: the default view shows only guided models", async () => {
 
   assert.deepEqual(fake.sent, [
     {
-      content: ["zai ok pro 1m", "  5h 50%", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join("\n"),
+      content: ["zai ok pro 1m", "  5h 50% used", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join(
+        "\n",
+      ),
     },
   ]);
 });
@@ -1346,7 +1360,7 @@ test("command: all shows the full view", async () => {
     {
       content: [
         "zai ok pro 1m",
-        "  5h 50%",
+        "  5h 50% used",
         "  10.00 USD",
         "  zai-large 1 2 0.1 0.2",
         "  zai-small 1 2 0.1 0.2",
@@ -1371,7 +1385,7 @@ test("command: a provider token shows the full view, the default shows the guide
     {
       content: [
         "zai ok pro 1m",
-        "  5h 50%",
+        "  5h 50% used",
         "  10.00 USD",
         "  zai-large 1 2 0.1 0.2",
         "  zai-small 1 2 0.1 0.2",
@@ -1383,7 +1397,9 @@ test("command: a provider token shows the full view, the default shows the guide
   await command.handler("", fake.ctx);
   assert.deepEqual(fake.sent, [
     {
-      content: ["zai ok pro 1m", "  5h 50%", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join("\n"),
+      content: ["zai ok pro 1m", "  5h 50% used", "  10.00 USD", "  zai-large 1 2 0.1 0.2"].join(
+        "\n",
+      ),
     },
   ]);
 });
@@ -1412,11 +1428,11 @@ test("command: the guided view shows a provider whose entry has no models whole"
     {
       content: [
         "exa ok pro never not-collected",
-        "  5h 50%",
+        "  5h 50% used",
         "  10.00 USD",
         "",
         "zai ok pro 1m",
-        "  5h 50%",
+        "  5h 50% used",
         "  10.00 USD",
         "  zai-large 1 2 0.1 0.2",
       ].join("\n"),
@@ -1481,13 +1497,13 @@ test("command: tui sends one report message to the transcript after every reques
 
   const lines = [
     "openai ok pro 1m",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "  zai-large 1 2 0.1 0.2",
     "",
     "zai ok pro 1m partial",
     "reason: http-429",
-    "  5h 50%",
+    "  5h 50% used",
     "  10.00 USD",
     "  zai-large 1 2 0.1 0.2",
   ];
