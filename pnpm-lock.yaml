@@ -165,6 +165,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
     devDependencies:
       '@earendil-works/pi-agent-core':
         specifier: 1.5.2
@@ -181,9 +185,6 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
-      jsonc-parser:
-        specifier: ^3.3.1
-        version: 3.3.1
       oxfmt:
         specifier: ^0.77.0
         version: 0.77.0
