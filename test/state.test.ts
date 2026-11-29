@@ -10,6 +10,7 @@ import {
   limitWindowSeverity,
   modelSeverity,
   providerSeverity,
+  rfc3339Epoch,
   type AdapterProfile,
   type BalanceItem,
   type BalanceItemCapture,
@@ -832,6 +833,30 @@ test("deriveProviderEntry is pure: equal inputs give equal entries and inputs ar
   const second = deriveProviderEntry(input);
   assert.deepEqual(first, second);
   assert.deepEqual(input, snapshot);
+});
+
+test("rfc3339Epoch parses RFC 3339 date-times exactly, non-RFC 3339 strings are null", () => {
+  assert.equal(rfc3339Epoch("2026-11-21T15:00:00Z"), 1795273200000);
+  assert.equal(rfc3339Epoch("2026-11-21t21:30:00.5+06:30"), 1795273200500);
+  assert.equal(rfc3339Epoch("2016-12-31T23:59:60Z"), 1483228800000);
+  assert.equal(rfc3339Epoch("2020-01-01T00:00:00Z"), 1577836800000);
+  for (const value of [
+    "2020-01-01",
+    "2026-02-30T00:00:00Z",
+    "2026-02-29T00:00:00Z",
+    "2026-01-01T24:00:00Z",
+    "2026-01-01T00:60:00Z",
+    "2026-01-01T00:00:61Z",
+    "2026-01-01T00:00:00",
+    "2026-01-01T00:00:00+24:00",
+    "2026-01-01T00:00:00Z extra",
+    "2026-13-01T00:00:00Z",
+    "not-a-date",
+    1795273200000,
+    null,
+  ]) {
+    assert.equal(rfc3339Epoch(value), null, String(value));
+  }
 });
 
 // The severity test fixtures must stay assignable to the exported entry types.

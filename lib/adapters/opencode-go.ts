@@ -6,7 +6,13 @@
  */
 
 import type { Adapter, AdapterDependencies, TransportOutcome } from "../adapter.ts";
-import { finiteNumber, type AdapterResult, type Facet, type LimitWindowCapture } from "../state.ts";
+import {
+  finiteNumber,
+  rfc3339Epoch,
+  type AdapterResult,
+  type Facet,
+  type LimitWindowCapture,
+} from "../state.ts";
 
 /** Provider origin and host allowlist (specs/adapter-opencode-go.md#constants). */
 const PROVIDER_ORIGIN = "https://opencode.ai";
@@ -29,13 +35,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The epoch milliseconds of an RFC 3339 date-time, else `null` (specs/adapter-opencode-go.md#limits). */
-function epochOf(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
-
 /** The windows of `usage`, in order (specs/adapter-opencode-go.md#limits). */
 function windows(body: Record<string, unknown>): LimitWindowCapture[] {
   const usage = body["usage"];
@@ -51,7 +50,7 @@ function windows(body: Record<string, unknown>): LimitWindowCapture[] {
       used: null,
       limit: null,
       percent: finiteNumber(meter["percent"]),
-      resetsAt: epochOf(meter["resetsAt"]),
+      resetsAt: rfc3339Epoch(meter["resetsAt"]),
       windowSeconds: mapping.windowSeconds,
       models: null,
       source: "endpoint",

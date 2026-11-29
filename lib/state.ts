@@ -272,6 +272,61 @@ export function finiteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** The RFC 3339 date-time grammar (specs/adapter-opencode-go.md#limits, specs/adapter-antigravity.md#quota-summary). */
+const RFC_3339_DATE_TIME =
+  /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})[Tt](?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?<fraction>\.\d+)?(?<offset>[Zz]|(?<offsetSign>[+-])(?<offsetHour>\d{2}):(?<offsetMinute>\d{2}))$/u;
+
+/** Days from 1970-01-01 of a proleptic Gregorian date; exact for every year (Hinnant's days_from_civil). */
+function daysFromCivil(year: number, month: number, day: number): number {
+  const shifted = month <= 2 ? year - 1 : year;
+  const era = Math.floor(shifted / 400);
+  const yearOfEra = shifted - era * 400;
+  const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const dayOfEra =
+    yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra - 719468;
+}
+
+/**
+ * The epoch milliseconds of an RFC 3339 date-time, else `null`. The calendar date, time ranges,
+ * and offset are validated, which `Date.parse` alone does not (it accepts `2020-01-01` and
+ * `2026-02-30T00:00:00Z`), and the conversion is exact for every RFC 3339 year.
+ */
+export function rfc3339Epoch(value: unknown): number | null {
+  if (typeof value !== "string") return null;
+  const groups = RFC_3339_DATE_TIME.exec(value)?.groups;
+  if (groups === undefined) return null;
+  const year = Number(groups["year"]);
+  const month = Number(groups["month"]);
+  const day = Number(groups["day"]);
+  const hour = Number(groups["hour"]);
+  const minute = Number(groups["minute"]);
+  const second = Number(groups["second"]);
+  const offsetHour = Number(groups["offsetHour"] ?? "0");
+  const offsetMinute = Number(groups["offsetMinute"] ?? "0");
+  if (month < 1 || month > 12) return null;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInMonth =
+    month === 2
+      ? leap
+        ? 29
+        : 28
+      : month === 4 || month === 6 || month === 9 || month === 11
+        ? 30
+        : 31;
+  if (day < 1 || day > daysInMonth) return null;
+  if (hour > 23 || minute > 59 || second > 60) return null;
+  if (offsetHour > 23 || offsetMinute > 59) return null;
+  const milliseconds = Number((groups["fraction"] ?? "").slice(1, 4).padEnd(3, "0"));
+  const offsetMinutes = (offsetHour * 60 + offsetMinute) * (groups["offsetSign"] === "-" ? -1 : 1);
+  return (
+    daysFromCivil(year, month, day) * 86400000 +
+    (hour * 3600 + minute * 60 + second) * 1000 +
+    milliseconds -
+    offsetMinutes * 60000
+  );
+}
+
 /**
  * The percent a limit window consumed (specs/billing-state.md#limit-window): rule 1 takes `captured`
  * when it is a finite number ≥ 0; rules 2–4 derive it from `used` and `limit`.

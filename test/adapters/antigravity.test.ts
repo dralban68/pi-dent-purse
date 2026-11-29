@@ -269,6 +269,31 @@ test("a bucket outside [0, 1] is skipped and a repeated id keeps the first (spec
   assert.deepEqual(percents, [25]);
 });
 
+test("an unparsable resetTime is null and keeps the bucket (specs/adapter-antigravity.md#quota-summary)", async () => {
+  const body = JSON.stringify({
+    groups: [
+      {
+        buckets: [
+          { bucketId: "pool", remainingFraction: 0.75, resetTime: "2020-01-01" },
+          { bucketId: "pool2", remainingFraction: 0.5, resetTime: "2026-02-30T00:00:00Z" },
+        ],
+      },
+    ],
+  });
+  const result = success(await run([ok(body), ok(ASSIST_FIXTURE)]));
+  const pools = knownWindows(result).filter(
+    (window) => window.id === "pool" || window.id === "pool2",
+  );
+  assert.deepEqual(
+    pools.map((window) => window.resetsAt),
+    [null, null],
+  );
+  assert.deepEqual(
+    pools.map((window) => window.percent),
+    [25, 50],
+  );
+});
+
 test("no buckets anywhere are empty-response (specs/adapter-antigravity.md#quota-summary)", async () => {
   const result = success(await run([ok('{"groups":[]}'), ok("{}")]));
   assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "empty-response" });

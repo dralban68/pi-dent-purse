@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import type { AdapterDependencies, TransportOutcome, TransportRequest } from "../../lib/adapter.ts";
+import { ADAPTERS } from "../../lib/adapters/index.ts";
 import { opencodeGo } from "../../lib/adapters/opencode-go.ts";
 import type { AdapterResult, AdapterSuccess } from "../../lib/state.ts";
 
@@ -62,14 +63,22 @@ test("profile constants (specs/adapter-opencode-go.md#constants)", () => {
   assert.equal(opencodeGo.freshnessSeconds, 300);
 });
 
-test("one GET with only the bearer header, any credential kind (specs/adapter-opencode-go.md#authentication, specs/adapter-opencode-go.md#usage-request)", async () => {
-  const h = harness(ok(FIXTURE));
-  await opencodeGo.run(h.deps, new AbortController().signal);
-  assert.equal(h.requests.length, 1);
-  assert.equal(h.requests[0]?.url, "https://opencode.ai/inference/go/v1/usage");
-  assert.deepEqual(h.requests[0]?.headers, { authorization: `Bearer ${TOKEN}` });
-  assert.equal(h.requests[0]?.bodyCap, 16384);
-  assert.equal(h.requests[0]?.method, undefined);
+test("the adapter is registered by provider id (specs/adapter-contract.md#adapters)", () => {
+  assert.equal(ADAPTERS.get("opencode-go"), opencodeGo);
+});
+
+test("one GET with only the bearer header, any credential kind, carrying the refresh's signal (specs/adapter-opencode-go.md#authentication, specs/adapter-opencode-go.md#usage-request)", async () => {
+  const signal = new AbortController().signal;
+  for (const oauth of [false, true]) {
+    const h = harness(ok(FIXTURE), oauth);
+    await opencodeGo.run(h.deps, signal);
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.requests[0]?.url, "https://opencode.ai/inference/go/v1/usage");
+    assert.deepEqual(h.requests[0]?.headers, { authorization: `Bearer ${TOKEN}` });
+    assert.equal(h.requests[0]?.bodyCap, 16384);
+    assert.equal(h.requests[0]?.method, undefined);
+    assert.equal(h.requests[0]?.signal, signal);
+  }
 });
 
 test("the recorded body yields all three windows (specs/adapter-opencode-go.md#limits)", async () => {
@@ -142,6 +151,60 @@ test("a rate-limited meter overrides severity when the percent is unknown (specs
       },
     ],
   });
+});
+
+test("an unparsable reset is null and keeps the percent reading (specs/adapter-opencode-go.md#limits)", async () => {
+  const body = JSON.stringify({
+    usage: {
+      rolling: { status: "ok", percent: 95, resetsAt: "2020-01-01" },
+      weekly: { status: "ok", percent: 1, resetsAt: "2026-02-30T00:00:00Z" },
+    },
+  });
+  const result = success(await run(ok(body)));
+  assert.deepEqual(result.facets.limits, {
+    state: "known",
+    value: [
+      {
+        id: "rolling",
+        label: "5h",
+        unit: "percent",
+        used: null,
+        limit: null,
+        percent: 95,
+        resetsAt: null,
+        windowSeconds: 18000,
+        models: null,
+        source: "endpoint",
+      },
+      {
+        id: "weekly",
+        label: "7d",
+        unit: "percent",
+        used: null,
+        limit: null,
+        percent: 1,
+        resetsAt: null,
+        windowSeconds: 604800,
+        models: null,
+        source: "endpoint",
+      },
+    ],
+  });
+});
+
+test("an offset, a fraction, and a leap second convert exactly (specs/adapter-opencode-go.md#limits)", async () => {
+  const body = JSON.stringify({
+    usage: {
+      rolling: { status: "ok", percent: 1, resetsAt: "2026-11-21T21:30:00.5+06:30" },
+      weekly: { status: "ok", percent: 1, resetsAt: "2016-12-31T23:59:60Z" },
+    },
+  });
+  const result = success(await run(ok(body)));
+  const resets =
+    result.facets.limits?.state === "known"
+      ? result.facets.limits.value.map((window) => window.resetsAt)
+      : [];
+  assert.deepEqual(resets, [1795273200500, 1483228800000]);
 });
 
 test("non-numbers are null and an unknown status captures no override (specs/adapter-opencode-go.md#limits)", async () => {

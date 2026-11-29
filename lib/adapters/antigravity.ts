@@ -8,6 +8,7 @@ import type { Adapter, AdapterDependencies, InventoryModel } from "../adapter.ts
 import {
   cleanVendorString,
   finiteNumber,
+  rfc3339Epoch,
   type AdapterFailure,
   type AdapterResult,
   type Facet,
@@ -78,13 +79,6 @@ function stringAt(object: Record<string, unknown>, key: string): string | null {
 function arrayAt(object: Record<string, unknown>, key: string): readonly unknown[] | null {
   const value = object[key];
   return Array.isArray(value) ? value : null;
-}
-
-/** The epoch milliseconds of an RFC 3339 date-time, else `null` (specs/adapter-antigravity.md#quota-summary). */
-function epochOf(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
 }
 
 /** One response: the object body, or the failure that replaces it. */
@@ -227,7 +221,7 @@ function quotaWindows(
         used: null,
         limit: null,
         percent: Math.round((1 - fraction) * 1000) / 10,
-        resetsAt: epochOf(bucketObject["resetTime"]),
+        resetsAt: rfc3339Epoch(bucketObject["resetTime"]),
         windowSeconds: duration === null ? null : duration.seconds,
         models: scope.models,
         source: "endpoint",
