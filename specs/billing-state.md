@@ -140,6 +140,7 @@ percentages ([config-file.md](config-file.md)).
 | `offline`                | Refreshes are disabled by `PURSE_OFFLINE` ([config-file.md](config-file.md)).      |
 | `no-credentials`         | The host resolves no credential for the provider.                                  |
 | `unsupported-auth`       | The provider's credential type is not one the adapter can use.                     |
+| `no-plan`                | The vendor reports the credential as not covered by the provider's subscription.   |
 | `endpoint-mismatch`      | A base URL the host uses for the provider is not on the adapter's provider origin. |
 | `network`                | A request failed before a response arrived.                                        |
 | `timeout`                | A request or command exceeded its own deadline.                                    |

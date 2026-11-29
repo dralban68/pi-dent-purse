@@ -17,6 +17,7 @@ the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](b
 | [adapter-openai-codex.md](adapter-openai-codex.md) | `openai-codex` |
 | [adapter-exa.md](adapter-exa.md)                   | `exa`          |
 | [adapter-amd.md](adapter-amd.md)                   | `amd`          |
+| [adapter-opencode-go.md](adapter-opencode-go.md)   | `opencode-go`  |
 
 An adapter's id is its provider id. Every other provider has no adapter. A tool provider is a
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs

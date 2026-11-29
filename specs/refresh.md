@@ -102,11 +102,11 @@ A refresh is requested in a mode:
   the backoff of its reason; for a success that is the capture reason, with the `retryAfter` of
   `firstFailure` when `firstFailure.reason` equals the capture reason:
 
-| Reason                                                                                                                                              | Backoff                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `http-401`, `http-403`, `no-credentials`, `unsupported-auth`, `endpoint-mismatch`, `gcloud-missing`, `gcloud-unauthenticated`, `project-unresolved` | 3600 seconds                                                           |
-| `http-429`                                                                                                                                          | `retryAfter` seconds clamped to 60–3600; without it, as other reasons. |
-| other                                                                                                                                               | `min(60 × 2^(failure count − 1), 3600)` seconds.                       |
+| Reason                                                                                                                                                         | Backoff                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `http-401`, `http-403`, `no-credentials`, `no-plan`, `unsupported-auth`, `endpoint-mismatch`, `gcloud-missing`, `gcloud-unauthenticated`, `project-unresolved` | 3600 seconds                                                           |
+| `http-429`                                                                                                                                                     | `retryAfter` seconds clamped to 60–3600; without it, as other reasons. |
+| other                                                                                                                                                          | `min(60 × 2^(failure count − 1), 3600)` seconds.                       |
 
 - Every success clears the recorded failure; a success without capture reason also clears the
   failure count and backoff end.

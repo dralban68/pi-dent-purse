@@ -11,12 +11,12 @@ import { deepseek } from "./deepseek.ts";
 import { exa } from "./exa.ts";
 import { google } from "./google.ts";
 import { openaiCodex } from "./openai-codex.ts";
+import { opencodeGo } from "./opencode-go.ts";
 import { zai } from "./zai.ts";
 
 /** The adapters by provider id; pass to `createRefresher({ adapters: ADAPTERS })`. */
 export const ADAPTERS: ReadonlyMap<string, Adapter> = new Map(
-  [antigravity, amd, anthropic, deepseek, exa, google, openaiCodex, zai].map((adapter) => [
-    adapter.id,
-    adapter,
-  ]),
+  [antigravity, amd, anthropic, deepseek, exa, google, openaiCodex, opencodeGo, zai].map(
+    (adapter) => [adapter.id, adapter],
+  ),
 );

@@ -26,6 +26,7 @@ export type ReasonCode =
   | "not-collected"
   | "offline"
   | "no-credentials"
+  | "no-plan"
   | "unsupported-auth"
   | "endpoint-mismatch"
   | "network"

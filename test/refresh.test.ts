@@ -487,6 +487,7 @@ test("backoffSeconds: reasons, doubling, cap, retry-after clamp", () => {
     "http-401",
     "http-403",
     "no-credentials",
+    "no-plan",
     "unsupported-auth",
     "endpoint-mismatch",
     "gcloud-missing",

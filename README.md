@@ -25,7 +25,7 @@ extension, so pi-dent can bundle it and a bare pi can install it.
   works out the known providers — the providers the session can actually use — and serves that
   image for the whole window.
 - For each provider with an adapter (`amd`, `anthropic`, `antigravity`, `deepseek`, `google`,
-  `openai-codex`, `zai`, and the tool provider `exa`), it captures plan, balances, and
+  `openai-codex`, `opencode-go`, `zai`, and the tool provider `exa`), it captures plan, balances, and
   usage-limit windows into an in-memory cache; nothing is written to disk. Freshness periods
   and failure backoff decide when an adapter runs again (`specs/refresh.md`). For `anthropic`
   and `amd` it also reads the billing headers of the provider's own inference responses, so an

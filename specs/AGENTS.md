@@ -14,6 +14,7 @@ Write and review specs per the `dev:writing-specs` skill, which defines the requ
 | `adapter-exa.md`          | Exa billing adapter          |
 | `adapter-google.md`       | Google billing adapter       |
 | `adapter-openai-codex.md` | OpenAI Codex billing adapter |
+| `adapter-opencode-go.md`  | OpenCode Go billing adapter  |
 | `adapter-zai.md`          | Z.AI billing adapter         |
 | `billing-state.md`        | Billing state shape          |
 | `config-file.md`          | Configuration file           |
