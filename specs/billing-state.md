@@ -165,6 +165,9 @@ percentages ([config-file.md](config-file.md)).
 | `gcloud-unauthenticated` | `gcloud` has no usable account.                                                         |
 | `gcloud-failed`          | `gcloud` failed otherwise or printed unusable output.                                   |
 | `project-unresolved`     | The cloud project owning the provider's API key could not be determined.                |
+| `agy-missing`            | The `agy` executable was not found.                                                     |
+| `agy-unauthenticated`    | `agy` has no signed-in account.                                                         |
+| `agy-failed`             | `agy` failed otherwise, is too old, or printed unusable output.                         |
 | `internal`               | An unexpected failure inside pi-dent-purse.                                             |
 
 ## 7. Content restrictions {#content-restrictions}

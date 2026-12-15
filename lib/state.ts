@@ -47,6 +47,9 @@ export type ReasonCode =
   | "gcloud-unauthenticated"
   | "gcloud-failed"
   | "project-unresolved"
+  | "agy-missing"
+  | "agy-unauthenticated"
+  | "agy-failed"
   | "internal";
 
 /** A facet name (specs/billing-state.md#provider-entry). */

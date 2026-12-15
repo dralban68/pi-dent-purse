@@ -66,6 +66,8 @@ const LONG_BACKOFF_REASONS: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
   "gcloud-missing",
   "gcloud-unauthenticated",
   "project-unresolved",
+  "agy-missing",
+  "agy-unauthenticated",
 ]);
 
 const REASON_CODES: Record<ReasonCode, true> = {
@@ -93,6 +95,9 @@ const REASON_CODES: Record<ReasonCode, true> = {
   "gcloud-unauthenticated": true,
   "gcloud-failed": true,
   "project-unresolved": true,
+  "agy-missing": true,
+  "agy-unauthenticated": true,
+  "agy-failed": true,
   internal: true,
 };
 

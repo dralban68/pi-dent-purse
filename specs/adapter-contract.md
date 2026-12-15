@@ -22,16 +22,19 @@ the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](b
 
 An adapter's id is its provider id. Every other provider has no adapter. A tool provider is a
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs
-no inventory model. Each adapter spec fixes:
+no inventory model. A command adapter is an adapter whose spec fixes neither a provider origin
+nor a credential variable: it reads its data only through the command runner, its host
+allowlist is empty, and no credentials are resolved or checked for it
+([credentials and checks](#credentials)). Each adapter spec fixes:
 
-| Constant            | Contract                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| provider origin     | The https origin the host sends the provider's inference requests to; none for a tool provider.                |
-| credential variable | Tool providers only: the environment variable holding the credential ([credentials and checks](#credentials)). |
-| host allowlist      | The https origins the adapter contacts; no other.                                                              |
-| freshness period    | Default seconds a capture stays fresh.                                                                         |
-| body cap            | Maximum bytes (1 KiB = 1024 bytes) of one 2xx body, per endpoint where stated; the request's `bodyCap`.        |
-| exposed facets      | Facets the adapter reports; the others are always `not-exposed`.                                               |
+| Constant            | Contract                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| provider origin     | The https origin the host sends the provider's inference requests to; none for a tool provider or a command adapter. |
+| credential variable | Tool providers only: the environment variable holding the credential ([credentials and checks](#credentials)).       |
+| host allowlist      | The https origins the adapter contacts; no other; none for a command adapter.                                        |
+| freshness period    | Default seconds a capture stays fresh.                                                                               |
+| body cap            | Maximum bytes (1 KiB = 1024 bytes) of one 2xx body, per endpoint where stated; the request's `bodyCap`.              |
+| exposed facets      | Facets the adapter reports; the others are always `not-exposed`.                                                     |
 
 ## 2. Boundary {#boundary}
 
@@ -110,6 +113,8 @@ The same shape serves price derivation ([prices.md, derivation](prices.md#deriva
   the value of its credential variable in the environment of the pi process, absent when unset,
   `oauth` is `false`, and there is no `baseUrl`. pi-dent-purse MUST NOT read credential files,
   keychains, other environment variables, or vendor command-line tool stores itself.
+- For a command adapter, the refresh layer resolves no credentials and runs none of the checks
+  below; its `credentials` dependency resolves `undefined`.
 - Credentials MUST be resolved inside a refresh and MUST NOT outlive it.
 - The refresh layer, not the adapter, MUST run these checks once per refresh, after resolving
   the credentials and before calling `run`; the first that fails is the refresh's whole
