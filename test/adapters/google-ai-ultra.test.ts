@@ -90,8 +90,9 @@ test("one GET with the bearer header and the refresh's signal (specs/adapter-goo
   assert.equal(h.requests[0]?.signal, signal);
 });
 
-test("the recorded body yields the monthly window with its shares (specs/adapter-google-ai-ultra.md#limits)", async () => {
+test("the full payload yields the monthly window with its shares (specs/adapter-google-ai-ultra.md#limits)", async () => {
   const result = success(await run(ok(FIXTURE)));
+  assert.equal(JSON.stringify(result).includes(TOKEN), false);
   assert.deepEqual(result.facets.limits, {
     state: "known",
     value: [
@@ -107,8 +108,8 @@ test("the recorded body yields the monthly window with its shares (specs/adapter
         models: null,
         source: "endpoint",
         shares: [
-          { model: "gemini-redacted-pro", percent: 25 },
-          { model: "gemini-redacted-flash", percent: 12.5 },
+          { model: "gemini-redacted-pro", percent: 66.7 },
+          { model: "gemini-redacted-flash", percent: 33.3 },
         ],
       },
     ],
@@ -260,11 +261,53 @@ test("a 401 is a whole failure with its reason (specs/adapter-google-ai-ultra.md
 });
 
 test("another failed request is a whole failure with its reason (specs/adapter-google-ai-ultra.md#usage-request)", async () => {
-  assert.deepEqual(await run({ reason: "network" }), { reason: "network" });
+  const network = await run({ reason: "network" });
+  assert.deepEqual(network, { reason: "network" });
+  assert.equal(JSON.stringify(network).includes(TOKEN), false);
   assert.deepEqual(await run({ reason: "http-429", status: 429, retryAfter: 30 }), {
     reason: "http-429",
     retryAfter: 30,
   });
+});
+
+test("credentials resolving undefined is no-credentials with no request (specs/adapter-google-ai-ultra.md#authentication)", async () => {
+  const h = harness(ok(FIXTURE));
+  const deps: AdapterDependencies = { ...h.deps, credentials: async () => undefined };
+  assert.deepEqual(await googleAiUltra.run(deps, new AbortController().signal), {
+    reason: "no-credentials",
+  });
+  assert.equal(h.requests.length, 0);
+});
+
+test("credentials throwing is internal (specs/adapter-google-ai-ultra.md#authentication)", async () => {
+  const h = harness(ok(FIXTURE));
+  const deps: AdapterDependencies = {
+    ...h.deps,
+    credentials: async () => {
+      throw new Error("credential lookup failed");
+    },
+  };
+  assert.deepEqual(await googleAiUltra.run(deps, new AbortController().signal), {
+    reason: "internal",
+  });
+  assert.equal(h.requests.length, 0);
+});
+
+test("shares of a repeated cleaned modelId: only the first in array order yields a share (specs/adapter-google-ai-ultra.md#limits)", async () => {
+  const body = JSON.stringify({
+    remainingPercentage: 50,
+    modelUsages: [
+      { modelId: " dup ", usedPercentage: 10 },
+      { modelId: "other", usedPercentage: 20 },
+      { modelId: "dup", usedPercentage: 30 },
+      { modelId: "dup", usedPercentage: 40 },
+    ],
+  });
+  const window = await windowOf(body);
+  assert.deepEqual(window.shares, [
+    { model: "other", percent: 20 },
+    { model: "dup", percent: 10 },
+  ]);
 });
 
 test("a body that is not JSON or not an object is bad-response (specs/adapter-google-ai-ultra.md#usage-request)", async () => {

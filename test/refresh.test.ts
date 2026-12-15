@@ -170,6 +170,8 @@ function setup(
     toolVariable?: string;
     /** The environment the refresher reads; unset by default. */
     environment?: (variable: string) => string | undefined;
+    /** When `value` is true, the host factory throws. */
+    hostThrows?: { value: boolean };
   } = {},
 ): Harness {
   const time = new FakeTime();
@@ -198,8 +200,9 @@ function setup(
     clock: time.clock,
     timers: time.timerApi,
     configuration: config,
-    host: () =>
-      live.value
+    host: () => {
+      if (options.hostThrows?.value === true) throw new Error("host factory failed");
+      return live.value
         ? {
             inventory:
               options.inventoryOf ??
@@ -207,7 +210,8 @@ function setup(
             availableProviders: () => options.available ?? ["anthropic"],
             credentials: options.credentials ?? (async () => KEY),
           }
-        : undefined,
+        : undefined;
+    },
     environment: options.environment ?? (() => undefined),
     transportFor: (allowlist) => {
       allowlists.push(allowlist);
@@ -1224,6 +1228,25 @@ test("the adapter gets a transport bound once to its host allowlist", async () =
   assert.deepEqual(h.allowlists, [["https://example.test"]]);
   assert.equal(h.adapter.deps[0]?.transport, TRANSPORT);
   assert.equal(h.adapter.deps[1]?.transport, TRANSPORT);
+});
+
+test("a later credentials call resolves undefined when the host factory throws", async () => {
+  const hostThrows = { value: false };
+  const seen: unknown[] = [];
+  const h = setup(
+    async (_call, _signal, deps) => {
+      seen.push(await deps.credentials());
+      hostThrows.value = true;
+      seen.push(await deps.credentials());
+      // The host is read again when the entry is built, after the run.
+      hostThrows.value = false;
+      return ok();
+    },
+    { hostThrows },
+  );
+  const entry = await h.request("auto");
+  assert.equal(entry.status, "ok");
+  assert.deepEqual(seen, [{ apiKey: "key-1", oauth: true }, undefined]);
 });
 
 test("credentials: the first call returns the checked ones, later calls check afresh", async () => {

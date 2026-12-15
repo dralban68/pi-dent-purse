@@ -43,11 +43,14 @@ function shares(body: Record<string, unknown>): Share[] {
   const usages = body["modelUsages"];
   if (!Array.isArray(usages)) return [];
   const result: Share[] = [];
+  const seen = new Set<string>();
   for (const usage of usages) {
     if (!isObject(usage)) continue;
     const model = cleanVendorString(usage["modelId"]);
     const percent = finiteNumber(usage["usedPercentage"]);
     if (model === null || percent === null || percent < 0 || percent > 100) continue;
+    if (seen.has(model)) continue;
+    seen.add(model);
     result.push({ model, percent });
   }
   return result.toSorted((a, b) => b.percent - a.percent || compareCodeUnits(a.model, b.model));

@@ -508,9 +508,9 @@ export function createRefresher(options: RefresherOptions): Refresher {
         first = false;
         return checked;
       }
-      const current = options.host();
-      if (current === undefined) return;
       try {
+        const current = options.host();
+        if (current === undefined) return;
         const again = checkCredentials(
           adapter.providerOrigin,
           await credentialsOf(adapter, current),
@@ -518,7 +518,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
         );
         return typeof again === "string" ? undefined : again;
       } catch {
-        // specs/adapter-contract.md#credentials: a later resolution never rejects.
+        // specs/adapter-contract.md#boundary: a later call never rejects; it resolves undefined.
         return;
       }
     };

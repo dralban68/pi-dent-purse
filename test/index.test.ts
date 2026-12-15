@@ -654,3 +654,41 @@ test("credentials: an absent apiKey falls back to an authorization Bearer header
     assert.deepEqual(ignored.keys, [], value);
   }
 });
+
+test("credentials: with two authorization spellings, the first in header order gives the token", async () => {
+  const keys: string[] = [];
+  const adapter: Adapter = {
+    id: "anthropic",
+    providerOrigin: "https://example.test",
+    hostAllowlist: ["https://example.test"],
+    exposedFacets: ["plan"],
+    freshnessSeconds: 300,
+    run: async (deps) => {
+      keys.push((await deps.credentials())?.apiKey ?? "");
+      return { facets: { plan: { state: "known", value: "pro" } } };
+    },
+  };
+  const keysWith = async (headers: Record<string, string>): Promise<string[]> => {
+    keys.length = 0;
+    const state = harness(CONFIGURATION, undefined, {
+      adapters: new Map([["anthropic", adapter]]),
+    });
+    state.pi.fire(
+      "session_start",
+      { reason: "startup" },
+      makeContext({ hasUI: false, providerAuth: { auth: { headers } } }),
+    );
+    const reply = state.pi.query({ providers: ["anthropic"], mode: "refresh" });
+    assert.ok(reply);
+    await reply;
+    return [...keys];
+  };
+  assert.deepEqual(
+    await keysWith({ Authorization: "Bearer first-token", authorization: "Bearer second-token" }),
+    ["first-token"],
+  );
+  assert.deepEqual(
+    await keysWith({ authorization: "Bearer second-token", Authorization: "Bearer first-token" }),
+    ["second-token"],
+  );
+});
