@@ -547,6 +547,38 @@ test("report: limit windows render percent, used/limit and reset", () => {
   );
 });
 
+test("report: shares render one line each, in order, after the window line", () => {
+  assert.deepEqual(
+    linesOf(
+      providerEntry({
+        balance: { state: "not-exposed" },
+        models: {},
+        limits: {
+          state: "known",
+          value: [
+            limitWindow({
+              label: "5h",
+              percent: 50,
+              shares: [
+                { model: "model-a", percent: 60 },
+                { model: "model-b", percent: 40 },
+              ],
+            }),
+            limitWindow({ label: "day", percent: null, used: 5, limit: null }),
+          ],
+        },
+      }),
+    ),
+    [
+      "zai ok pro 1m",
+      "  5h 50% used",
+      "    share model-a 60%",
+      "    share model-b 40%",
+      "  day 5 percent",
+    ],
+  );
+});
+
 test("report: unknown limit values never render as zero", () => {
   assert.deepEqual(
     linesOf(

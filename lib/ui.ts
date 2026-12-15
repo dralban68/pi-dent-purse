@@ -277,7 +277,13 @@ export function renderProviderEntry(
   const lines: string[] = [header.join(" ")];
   if (entry.reason !== null) lines.push(`reason: ${entry.reason}`);
   if (entry.limits.state === "known") {
-    for (const window of entry.limits.value) lines.push(limitLine(window, options.now));
+    for (const window of entry.limits.value) {
+      lines.push(limitLine(window, options.now));
+      // specs/user-interface.md#billing-report: per share in order, a line `share <model> <percent>%`.
+      for (const share of window.shares ?? []) {
+        lines.push(`    share ${sanitizeText(share.model)} ${formatPercent(share.percent)}`);
+      }
+    }
   }
   if (entry.balance.state === "known") {
     for (const item of entry.balance.value) lines.push(balanceLine(item));

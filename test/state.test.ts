@@ -23,6 +23,7 @@ import {
   type Price,
   type ProviderEntryInput,
   type Severity,
+  type Share,
 } from "../lib/state.ts";
 
 const THRESHOLDS = DEFAULT_SEVERITY_THRESHOLDS;
@@ -633,6 +634,105 @@ test("deriveProviderEntry: a window past its reset loses used, percent, and seve
       [100, 100, "exhausted"],
     ],
   );
+});
+
+test("deriveProviderEntry: shares are copied fresh into a live window and dropped past reset", () => {
+  const shares = [
+    { model: "model-a", percent: 60 },
+    { model: "model-b", percent: 40 },
+  ];
+  const capturedAt = 1_000_000;
+  const input = entryInput({
+    adapter: LIMITS_ONLY,
+    capture: captureAt(capturedAt, {
+      limits: known([
+        capturedWindow({ id: "live", shares }),
+        capturedWindow({ id: "past", shares, resetsAt: capturedAt }),
+      ]),
+    }),
+  });
+  const entry = deriveProviderEntry({ ...input, now: capturedAt + 1_000 });
+  assert.equal(entry.limits.state, "known");
+  if (entry.limits.state !== "known") return;
+  const [live, past] = entry.limits.value;
+  assert.ok(live !== undefined && past !== undefined);
+  assert.deepEqual(live.shares, shares);
+  assert.notEqual(live.shares, shares, "the derived window holds a fresh array");
+  const capturedFirst = shares[0];
+  const derivedFirst = live.shares[0];
+  assert.ok(capturedFirst !== undefined && derivedFirst !== undefined);
+  assert.notEqual(derivedFirst, capturedFirst, "the derived shares are fresh objects");
+  derivedFirst.percent = 99;
+  assert.equal(shares[0]?.percent, 60, "mutating the entry never touches the capture");
+  assert.equal("shares" in past, false, "a past-reset window has no shares");
+});
+
+test("deriveProviderEntry: shares count toward no severity", () => {
+  const capturedAt = 1_000_000;
+  const shares = [{ model: "model-a", percent: 100 }];
+  const withShares = deriveProviderEntry(
+    entryInput({
+      adapter: LIMITS_ONLY,
+      now: capturedAt + 1_000,
+      capture: captureAt(capturedAt, {
+        limits: known([capturedWindow({ percent: 95, shares })]),
+      }),
+    }),
+  );
+  const without = deriveProviderEntry(
+    entryInput({
+      adapter: LIMITS_ONLY,
+      now: capturedAt + 1_000,
+      capture: captureAt(capturedAt, { limits: known([capturedWindow({ percent: 95 })]) }),
+    }),
+  );
+  assert.equal(withShares.severity, without.severity);
+  assert.equal(withShares.severity, "critical");
+  if (withShares.limits.state !== "known") return;
+  assert.equal(withShares.limits.value[0]?.severity, "critical");
+
+  const unknownPercent = deriveProviderEntry(
+    entryInput({
+      adapter: LIMITS_ONLY,
+      now: capturedAt + 1_000,
+      capture: captureAt(capturedAt, {
+        limits: known([capturedWindow({ percent: null, used: null, limit: null, shares })]),
+      }),
+    }),
+  );
+  if (unknownPercent.limits.state !== "known") return;
+  assert.equal(unknownPercent.limits.value[0]?.severity, "unknown");
+  assert.equal(unknownPercent.severity, "unknown");
+});
+
+test("deriveProviderEntry: malformed shares fail derivation", () => {
+  const malformed: unknown[] = [
+    [],
+    null,
+    "x",
+    5,
+    [{ model: "", percent: 50 }],
+    [{ percent: 50 }],
+    [{ model: "model-a" }],
+    [{ model: "model-a", percent: -1 }],
+    [{ model: "model-a", percent: 101 }],
+    [{ model: "model-a", percent: Number.NaN }],
+    [{ model: "model-a", percent: Number.POSITIVE_INFINITY }],
+  ];
+  for (const shares of malformed) {
+    assert.throws(
+      () =>
+        deriveProviderEntry(
+          entryInput({
+            adapter: LIMITS_ONLY,
+            capture: captureAt(1_000_000, {
+              limits: known([capturedWindow({ shares: shares as Share[] })]),
+            }),
+          }),
+        ),
+      JSON.stringify(shares),
+    );
+  }
 });
 
 test("deriveProviderEntry: reason is the failure, else the capture reason", () => {

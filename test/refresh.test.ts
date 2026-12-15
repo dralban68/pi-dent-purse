@@ -722,6 +722,51 @@ test("malformed facets fail the refresh with internal and are not cached", async
   assert.equal(entry.capturedAt, null);
 });
 
+test("malformed window shares fail the refresh with internal and are not cached", async () => {
+  const malformed: unknown[] = [
+    [],
+    null,
+    "x",
+    [{ model: "", percent: 50 }],
+    [{ model: "model-a" }],
+    [{ model: "model-a", percent: -1 }],
+    [{ model: "model-a", percent: 101 }],
+    [{ model: "model-a", percent: Number.NaN }],
+  ];
+  for (const shares of malformed) {
+    const h = setup(
+      () =>
+        ({
+          facets: {
+            limits: {
+              state: "known",
+              value: [
+                {
+                  id: "five-hour",
+                  label: "5h",
+                  unit: "percent",
+                  used: null,
+                  limit: null,
+                  percent: 50,
+                  resetsAt: null,
+                  windowSeconds: 18_000,
+                  models: null,
+                  source: "endpoint",
+                  shares,
+                },
+              ],
+            },
+          },
+        }) as unknown as AdapterResult,
+      { exposedFacets: ["limits"] },
+    );
+    const entry = await h.request("auto");
+    assert.equal(entry.status, "unavailable", JSON.stringify(shares));
+    assert.equal(entry.reason, "internal", JSON.stringify(shares));
+    assert.equal(entry.capturedAt, null, JSON.stringify(shares));
+  }
+});
+
 test("the adapter keeps no handle on cached data", async () => {
   const result = ok("pro") as { facets: { plan: { state: "known"; value: string } } };
   const h = setup(() => result as AdapterResult);

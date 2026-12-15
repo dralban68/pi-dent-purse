@@ -385,6 +385,37 @@ export function limitWindowSeverity(
   return "ok";
 }
 
+/**
+ * Whether a value is a well-formed share (specs/billing-state.md#limit-window): a non-empty
+ * model id and a finite percent from 0 to 100.
+ */
+function isValidShare(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("model" in value) || !("percent" in value)) return false;
+  const { model, percent } = value;
+  return (
+    typeof model === "string" &&
+    model !== "" &&
+    typeof percent === "number" &&
+    Number.isFinite(percent) &&
+    percent >= 0 &&
+    percent <= 100
+  );
+}
+
+/**
+ * The capture's `shares` as a fresh copy of fresh objects, or `undefined` when absent
+ * (specs/billing-state.md#limit-window): present `shares` must be a non-empty array of well-formed
+ * shares; anything else is malformed and throws, failing the capture's sealing.
+ */
+function deriveShares(shares: Share[] | undefined): Share[] | undefined {
+  if (shares === undefined) return undefined;
+  if (!Array.isArray(shares) || shares.length === 0 || shares.some((s) => !isValidShare(s))) {
+    throw new Error("malformed shares");
+  }
+  return shares.map((share) => ({ model: share.model, percent: share.percent }));
+}
+
 /** Balance item severity (specs/billing-state.md#severity); an adapter-spec override wins. */
 export function balanceSeverity(
   amount: number,
@@ -503,6 +534,7 @@ function deriveLimitWindow(
   const reset = window.resetsAt !== null && window.resetsAt <= now;
   const used = reset ? null : window.used;
   const percent = reset ? null : derivePercent(window.used, window.limit, window.percent);
+  const shares = deriveShares(window.shares);
   return {
     id: window.id,
     label: window.label,
@@ -515,6 +547,8 @@ function deriveLimitWindow(
     models: window.models === null ? null : [...window.models],
     ...(window.currency === undefined ? {} : { currency: window.currency }),
     source: window.source,
+    // specs/billing-state.md#limit-window: a past-reset window has no shares, whatever was captured.
+    ...(reset || shares === undefined ? {} : { shares }),
     severity: reset ? "unknown" : limitWindowSeverity(percent, thresholds, window.severity),
   };
 }
