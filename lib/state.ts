@@ -283,7 +283,7 @@ export function finiteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/** The RFC 3339 date-time grammar (specs/adapter-opencode-go.md#limits, specs/adapter-antigravity.md#quota-summary). */
+/** The RFC 3339 date-time grammar (specs/adapter-opencode-go.md#limits, specs/adapter-antigravity.md#limits). */
 const RFC_3339_DATE_TIME =
   /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})[Tt](?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?<fraction>\.\d+)?(?<offset>[Zz]|(?<offsetSign>[+-])(?<offsetHour>\d{2}):(?<offsetMinute>\d{2}))$/u;
 

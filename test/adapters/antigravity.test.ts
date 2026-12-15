@@ -144,12 +144,12 @@ test("the version and usage commands pass the spec's arguments, deadlines, caps,
   assert.ok(usage !== undefined);
   assert.equal(version.command, "agy");
   assert.deepEqual(version.args, ["--version"]);
-  assert.equal(version.deadlineMs, 5_000);
+  assert.equal(version.deadlineMs, 3_000);
   assert.equal(version.outputCap, 4_096);
   assert.equal(version.signal, controller.signal);
   assert.equal(usage.command, "agy");
   assert.deepEqual(usage.args, ["--output-format", "json", "-p", "/usage"]);
-  assert.equal(usage.deadlineMs, 12_000);
+  assert.equal(usage.deadlineMs, 10_000);
   assert.equal(usage.outputCap, 262_144);
   assert.equal(usage.signal, controller.signal);
   assert.equal(h.transports.length, 0);
@@ -529,6 +529,129 @@ test("no valid window yields limits unavailable empty-response (specs/adapter-an
       limits: { state: "unavailable", reason: "empty-response" },
     });
   }
+});
+
+test("the duration comes from window first, then name, when window yields no token (specs/adapter-antigravity.md#limits)", async () => {
+  const usage = stdoutJson({
+    status: "SUCCESS",
+    command: {
+      data: {
+        groups: [
+          {
+            buckets: [
+              {
+                id: "blank-window",
+                window: "  ",
+                name: "Five Hour Limit Remaining",
+                remaining_fraction: 0.5,
+              },
+              {
+                id: "monthly-window",
+                window: "monthly",
+                name: "Weekly Limit Remaining",
+                remaining_fraction: 0.5,
+              },
+              {
+                id: "neither",
+                window: "monthly",
+                name: "Yearly Limit",
+                remaining_fraction: 0.5,
+              },
+            ],
+          },
+        ],
+      },
+    },
+  });
+  const windows = knownWindows(await run(harness({ usage })));
+  assert.deepEqual(
+    windows.map(({ id, label, windowSeconds }) => ({ id, label, windowSeconds })),
+    [
+      { id: "blank-window", label: "5h", windowSeconds: 18_000 },
+      { id: "monthly-window", label: "7d", windowSeconds: 604_800 },
+      { id: "neither", label: "Yearly Limit", windowSeconds: null },
+    ],
+  );
+});
+
+test("control characters are removed and ids, labels and tags are cut to 64 code points (specs/billing-state.md#content-restrictions)", async () => {
+  const usage = stdoutJson({
+    status: "SUCCESS",
+    command: {
+      data: {
+        groups: [
+          {
+            name: "Gem\u0007ini\u0000 Models",
+            buckets: [
+              {
+                id: "pool\u0001-a",
+                name: "Weekly\u001b Limit",
+                remaining_fraction: 0.5,
+              },
+              {
+                id: "x".repeat(70),
+                name: "b".repeat(70),
+                remaining_fraction: 0.5,
+              },
+            ],
+          },
+          {
+            name: "t".repeat(70),
+            buckets: [{ id: "tagged", window: "5h", remaining_fraction: 0.5 }],
+          },
+        ],
+      },
+    },
+  });
+  const windows = knownWindows(await run(harness({ usage })));
+  assert.deepEqual(
+    windows.map(({ id, label }) => ({ id, label })),
+    [
+      { id: "pool-a", label: "7d gemini" },
+      { id: "x".repeat(64), label: "b".repeat(64) },
+      { id: "tagged", label: `5h ${"t".repeat(64)}` },
+    ],
+  );
+});
+
+test("an unparsable reset_time gives resetsAt null (specs/adapter-antigravity.md#limits)", async () => {
+  const usage = stdoutJson({
+    status: "SUCCESS",
+    command: {
+      data: {
+        groups: [
+          {
+            buckets: [
+              {
+                id: "bad",
+                window: "5h",
+                remaining_fraction: 0.5,
+                reset_time: "tomorrow at noon",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  });
+  const windows = knownWindows(await run(harness({ usage })));
+  assert.equal(windows.length, 1);
+  assert.equal(windows[0]?.resetsAt, null);
+});
+
+test("usage with ENOENT in stderr is agy-missing even when stdout parses (specs/adapter-antigravity.md#usage)", async () => {
+  const h = harness({
+    usage: { code: 1, stdout: USAGE_FIXTURE, stderr: "spawn agy ENOENT" },
+  });
+  assert.deepEqual(await run(h), { reason: "agy-missing" });
+});
+
+test("version with code 0 and ENOENT in stderr passes on a valid version (specs/adapter-antigravity.md#version)", async () => {
+  const h = harness({
+    version: { code: 0, stdout: "agy 1.5.31", stderr: "warning: spawn agy ENOENT" },
+  });
+  success(await run(h));
+  assert.equal(h.commands.length, 2);
 });
 
 test("run never rejects: a throwing command runner is internal (specs/adapter-contract.md#boundary)", async () => {

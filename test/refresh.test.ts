@@ -107,10 +107,10 @@ function makeAdapter(
   exposedFacets: readonly FacetName[] = ["plan"],
   toolVariable?: string,
   commandAdapter = false,
+  hostlessWithAllowlist = false,
 ): TestAdapter {
-  const originPart: { providerOrigin?: string } = commandAdapter
-    ? {}
-    : { providerOrigin: "https://example.test" };
+  const originPart: { providerOrigin?: string } =
+    commandAdapter || hostlessWithAllowlist ? {} : { providerOrigin: "https://example.test" };
   const credentialPart: { credentialVariable?: string } =
     commandAdapter || toolVariable === undefined ? {} : { credentialVariable: toolVariable };
   const adapter: TestAdapter = {
@@ -179,6 +179,8 @@ function setup(
     hostThrows?: { value: boolean };
     /** The adapter is a command adapter: no provider origin, no credential variable, empty allowlist. */
     commandAdapter?: boolean;
+    /** The adapter has no provider origin and no credential variable but a non-empty host allowlist. */
+    hostlessWithAllowlist?: boolean;
   } = {},
 ): Harness {
   const time = new FakeTime();
@@ -188,6 +190,7 @@ function setup(
     options.exposedFacets,
     options.toolVariable,
     options.commandAdapter === true,
+    options.hostlessWithAllowlist === true,
   );
   const changes: string[] = [];
   const live = { value: true };
@@ -1015,6 +1018,18 @@ const AGY_MODEL: InventoryModel = {
   baseUrl: "agy-provider://antigravity",
   cost: { input: 1, output: 2, cacheRead: 0.1, cacheWrite: 0.2 },
 };
+
+test("an adapter with no origin or credential variable but a host allowlist is not a command adapter", async () => {
+  const h = setup(() => ok(), {
+    hostlessWithAllowlist: true,
+    inventory: [MODEL],
+    credentials: async () => undefined,
+  });
+  const entry = await h.request("auto");
+  assert.equal(h.adapter.calls, 0);
+  assert.equal(entry.status, "unavailable");
+  assert.equal(entry.reason, "no-credentials");
+});
 
 test("a command adapter runs with no credentials and a non-https inventory baseUrl", async () => {
   let credentialCalls = 0;

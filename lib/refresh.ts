@@ -370,9 +370,13 @@ function sealCapture(adapter: Adapter, capture: Capture): Capture | null {
   }
 }
 
-/** Whether the adapter is a command adapter (specs/adapter-contract.md#adapters): its spec fixes neither a provider origin nor a credential variable. */
+/** Whether the adapter is a command adapter (specs/adapter-contract.md#adapters): its spec fixes no provider origin, no credential variable and no host allowlist. */
 function isCommandAdapter(adapter: Adapter): boolean {
-  return adapter.providerOrigin === undefined && adapter.credentialVariable === undefined;
+  return (
+    adapter.providerOrigin === undefined &&
+    adapter.credentialVariable === undefined &&
+    adapter.hostAllowlist.length === 0
+  );
 }
 
 /**
@@ -386,8 +390,6 @@ async function credentialsOf(
   host: RefreshHost,
   environment: (variable: string) => string | undefined,
 ): Promise<ProviderCredentials | undefined> {
-  // specs/adapter-contract.md#credentials: a command adapter resolves no credentials.
-  if (isCommandAdapter(adapter)) return;
   const variable = adapter.credentialVariable;
   if (variable === undefined) return host.credentials(adapter.id);
   const value = environment(variable);

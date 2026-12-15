@@ -22,7 +22,7 @@ const AGY_COMMAND = "agy";
 
 /** The version command and its limits (specs/adapter-antigravity.md#version). */
 const VERSION_ARGS: readonly string[] = ["--version"];
-const VERSION_DEADLINE_MS = 5_000;
+const VERSION_DEADLINE_MS = 3_000;
 const VERSION_OUTPUT_CAP = 4 * 1024;
 const VERSION_STORE_KEY = "version-ok";
 const VERSION_TTL_SECONDS = 3_600;
@@ -35,7 +35,7 @@ const MIN_VERSION_PATCH = 11;
 
 /** The usage command and its limits (specs/adapter-antigravity.md#usage). */
 const USAGE_ARGS: readonly string[] = ["--output-format", "json", "-p", "/usage"];
-const USAGE_DEADLINE_MS = 12_000;
+const USAGE_DEADLINE_MS = 10_000;
 const USAGE_OUTPUT_CAP = 256 * 1024;
 
 /** The duration tokens and window lengths (specs/adapter-antigravity.md#limits). */
@@ -146,13 +146,8 @@ interface Duration {
   seconds: number;
 }
 
-/** Recognizes the duration token from the bucket's `window`, else its `name` (specs/adapter-antigravity.md#limits). */
-function bucketDuration(bucket: Record<string, unknown>): Duration | null {
-  const rawWindow = bucket["window"];
-  const source = typeof rawWindow === "string" ? rawWindow : bucket["name"];
-  const cleaned = cleanVendorString(source);
-  if (cleaned === null) return null;
-  const lower = cleaned.toLowerCase();
+/** Recognizes the duration token of a cleaned, lowercased text, else `null`. */
+function durationOf(lower: string): Duration | null {
   if (
     lower.includes("five hour") ||
     lower.includes("5 hour") ||
@@ -171,6 +166,16 @@ function bucketDuration(bucket: Record<string, unknown>): Duration | null {
     return { token: "7d", seconds: WEEKLY_SECONDS };
   }
   return null;
+}
+
+/** The duration from the bucket's `window`, else from its `name` (specs/adapter-antigravity.md#limits). */
+function bucketDuration(bucket: Record<string, unknown>): Duration | null {
+  const rawWindow = bucket["window"];
+  const fromWindow = typeof rawWindow === "string" ? cleanVendorString(rawWindow) : null;
+  const windowDuration = fromWindow === null ? null : durationOf(fromWindow.toLowerCase());
+  if (windowDuration !== null) return windowDuration;
+  const fromName = cleanVendorString(bucket["name"]);
+  return fromName === null ? null : durationOf(fromName.toLowerCase());
 }
 
 /** The quota pools' windows (specs/adapter-antigravity.md#limits). */
