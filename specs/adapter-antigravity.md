@@ -25,7 +25,7 @@ reason.
 
 ### 2.1 Version {#version}
 
-Run `agy` with exactly the argument `--version`; deadline 5 seconds; output cap 4 KiB.
+Run `agy` with exactly the argument `--version`; deadline 3 seconds; output cap 4 KiB.
 
 | Result                                                                                              | Outcome                     |
 | --------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -43,7 +43,7 @@ this command is skipped.
 
 ### 2.2 Usage {#usage}
 
-Run `agy` with exactly the arguments `--output-format`, `json`, `-p`, `/usage`; deadline 12
+Run `agy` with exactly the arguments `--output-format`, `json`, `-p`, `/usage`; deadline 10
 seconds; output cap 256 KiB.
 
 | Result                                                                                       | Outcome                               |
@@ -56,6 +56,9 @@ seconds; output cap 256 KiB.
 | Otherwise                                                                                    | [limits](#limits) from `command.data` |
 
 The exit code is read only for the first row: `agy` reports its own failures in `status`.
+
+> Note (non-normative): the two deadlines together stay within the 15-second refresh deadline
+> ([refresh.md, refresh](refresh.md#refresh)).
 
 ## 3. Limits {#limits}
 
@@ -77,8 +80,9 @@ model ids, in inventory order, whose lowercase form equals a listed name or cont
 token with internal whitespace runs replaced by `-`: an empty array when none match, `null`
 when the group has neither a tag nor a listed name.
 
-From the bucket's `window`, else its `name`, when it is a string, cleaned and lowercased, the
-duration is the first that applies:
+The duration is the first row below that the bucket's `window` matches, cleaned and lowercased,
+when it is a string; when that gives no duration token, the first row its `name` matches,
+likewise:
 
 | Match                                                                | Duration token | `windowSeconds` |
 | -------------------------------------------------------------------- | -------------- | --------------- |

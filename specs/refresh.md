@@ -84,7 +84,7 @@ A refresh is requested in a mode:
   minimum interval of 30 seconds has passed since last start. A bypassing refresh ignores
   suppression.
 - Start: a started refresh sets last start. With `PURSE_OFFLINE` it then fails at once with
-  `offline`. Otherwise it resolves the credentials and runs the checks of
+  `offline`. Otherwise, except for a command adapter, which has none, it resolves the credentials and runs the checks of
   [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) (a check failing is the refresh's failure
   with that reason; credential resolution throwing is its failure with `credential-error`), then calls
   `run` with the dependencies of [adapter-contract.md, boundary](adapter-contract.md#boundary).

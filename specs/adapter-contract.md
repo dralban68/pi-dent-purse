@@ -23,7 +23,7 @@ the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](b
 An adapter's id is its provider id. Every other provider has no adapter. A tool provider is a
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs
 no inventory model. A command adapter is an adapter whose spec fixes neither a provider origin
-nor a credential variable: it reads its data only through the command runner, its host
+nor a credential variable, nor any host allowlist origin: it reads its data only through the command runner, its host
 allowlist is empty, and no credentials are resolved or checked for it
 ([credentials and checks](#credentials)). Each adapter spec fixes:
 
@@ -42,7 +42,7 @@ An adapter is an object holding its constants ([adapters](#adapters)) — `id`, 
 `hostAllowlist`, `exposedFacets`, `freshnessSeconds`, and for a tool provider
 `credentialVariable` — and the method
 `run(dependencies, signal)`, which returns a promise of the adapter result. The refresh layer
-([refresh.md, refresh](refresh.md#refresh)) calls `run` only after the checks of [credentials and checks](#credentials) passed,
+([refresh.md, refresh](refresh.md#refresh)) calls `run` only after the checks of [credentials and checks](#credentials) passed, or for a command adapter without them,
 and builds the dependencies; `signal` aborts at the refresh deadline. An adapter MUST reach the
 network, the host, commands, the clock, and any state that outlives one run only through these
 dependencies:
@@ -51,7 +51,7 @@ dependencies:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `transport`     | `(request) => Promise<outcome>`: performs one request under [transport](#transport), bound to the adapter's host allowlist.                                                                                                                                                                                                                                                                                       |
 | `commandRunner` | `(request) => Promise<outcome>`: runs one command under [command runner](#command-runner).                                                                                                                                                                                                                                                                                                                        |
-| `credentials`   | `() => Promise<{ apiKey, oauth } \| undefined>`: the first call returns the credentials [credentials and checks](#credentials) checked; each later call resolves and checks them afresh, `undefined` when a check fails or resolution throws; it never rejects. `apiKey` is a non-empty string.                                                                                                                   |
+| `credentials`   | `() => Promise<{ apiKey, oauth } \| undefined>`: for a command adapter every call resolves `undefined`; otherwise the first call returns the credentials [credentials and checks](#credentials) checked; each later call resolves and checks them afresh, `undefined` when a check fails or resolution throws; it never rejects. `apiKey` is a non-empty string.                                                  |
 | `inventory`     | The inventory models of the provider ([inventory model](#inventory-model)), read when the refresh starts.                                                                                                                                                                                                                                                                                                         |
 | `clock`         | `() => number`: current epoch milliseconds.                                                                                                                                                                                                                                                                                                                                                                       |
 | `configuration` | The provider settings ([config-file.md, keys](config-file.md#keys)).                                                                                                                                                                                                                                                                                                                                              |
