@@ -45,7 +45,8 @@ with its reason. A body that is not an object is `bad-response`.
   an object whose `modelId` is a string, non-empty after cleaning
   ([billing-state.md, content restrictions](billing-state.md#content-restrictions)), and whose
   `usedPercentage` is a finite number from 0 to 100: `model` the cleaned `modelId`, `percent`
-  the `usedPercentage`. Shares are ordered by `percent` descending, then by `model` in
+  the `usedPercentage`; of items with the same cleaned `modelId`, only the first in
+  array order yields a share. Shares are ordered by `percent` descending, then by `model` in
   ascending order of UTF-16 code units. Without a share, `shares` is absent.
 
 > Note (non-normative): `usedPercentage` is the model's part of the usage consumed so far, not a
@@ -61,6 +62,8 @@ with its reason. A body that is not an object is `bad-response`.
 
 ## 6. Specification gaps {#gaps}
 
+- `live check`: whether the `usedPercentage` values of one response sum to about 100 (parts of
+  the usage consumed, as [limits](#limits) reads them) rather than to the window's `percent`.
 - `live check`: whether the endpoint answers 403 for a signed-in account without the plan,
   which would then read `http-403` rather than `no-plan`.
 - `decision`: whether providers whose id begins `google-ai-ultra-` get this adapter; adapter
