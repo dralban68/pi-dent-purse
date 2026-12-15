@@ -85,8 +85,8 @@ A refresh is requested in a mode:
   suppression.
 - Start: a started refresh sets last start. With `PURSE_OFFLINE` it then fails at once with
   `offline`. Otherwise it resolves the credentials and runs the checks of
-  [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) (a check failing, or credential
-  resolution throwing, is the refresh's failure with that reason, or `internal`), then calls
+  [adapter-contract.md, credentials and checks](adapter-contract.md#credentials) (a check failing is the refresh's failure
+  with that reason; credential resolution throwing is its failure with `credential-error`), then calls
   `run` with the dependencies of [adapter-contract.md, boundary](adapter-contract.md#boundary).
 - Refresh deadline: a refresh MUST settle within 15 seconds of its start, credential resolution
   included; on expiry the adapter's signal aborts and the refresh fails with `deadline`. A
@@ -102,11 +102,11 @@ A refresh is requested in a mode:
   the backoff of its reason; for a success that is the capture reason, with the `retryAfter` of
   `firstFailure` when `firstFailure.reason` equals the capture reason:
 
-| Reason                                                                                                                                                         | Backoff                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `http-401`, `http-403`, `no-credentials`, `no-plan`, `unsupported-auth`, `endpoint-mismatch`, `gcloud-missing`, `gcloud-unauthenticated`, `project-unresolved` | 3600 seconds                                                           |
-| `http-429`                                                                                                                                                     | `retryAfter` seconds clamped to 60–3600; without it, as other reasons. |
-| other                                                                                                                                                          | `min(60 × 2^(failure count − 1), 3600)` seconds.                       |
+| Reason                                                                                                                                                                             | Backoff                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `http-401`, `http-403`, `no-credentials`, `credential-error`, `no-plan`, `unsupported-auth`, `endpoint-mismatch`, `gcloud-missing`, `gcloud-unauthenticated`, `project-unresolved` | 3600 seconds                                                           |
+| `http-429`                                                                                                                                                                         | `retryAfter` seconds clamped to 60–3600; without it, as other reasons. |
+| other                                                                                                                                                                              | `min(60 × 2^(failure count − 1), 3600)` seconds.                       |
 
 - Every success clears the recorded failure; a success without capture reason also clears the
   failure count and backoff end.

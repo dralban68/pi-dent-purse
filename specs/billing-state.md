@@ -71,6 +71,7 @@ that is not exposed is ignored. For `unknown-provider`, `free`, and `no-adapter`
 | `models`        | string[] \| `null` | Model ids the window applies to; `null` for the whole provider. An id need not be an inventory model id. |
 | `currency`      | string?            | Present only when `unit` is `currency`: an uppercase [ISO 4217] code.                                    |
 | `source`        | Source             | How the window was obtained.                                                                             |
+| `shares`        | Share[]?           | Present only where the adapter spec assigns it, never empty: how the usage consumed is split by model.   |
 | `severity`      | Severity           | [severity](#severity).                                                                                   |
 
 | Unit                  | Meaning                                                    |
@@ -88,8 +89,12 @@ that is not exposed is ignored. For `unknown-provider`, `free`, and `no-adapter`
 | `headers`    | Read from response headers of inference requests the host made.    |
 | `documented` | A constant from the adapter spec; `used` and `percent` are `null`. |
 
+A share is `{ model, percent }`: `model` a model id, which need not be an inventory model id;
+`percent` the part of the window's consumed usage that went to the model, 0 to 100. Shares
+are informative only: they count toward no severity.
+
 A window whose `resetsAt` is at or before the derivation time is past its reset: its `used` and
-`percent` are `null`, whatever was captured.
+`percent` are `null` and it has no `shares`, whatever was captured.
 
 `percent` derivation, applied at the derivation time to a window that is not past its reset,
 first rule that applies:
@@ -134,32 +139,33 @@ percentages ([config-file.md](config-file.md)).
 
 ## 6. Reason codes {#reason-codes}
 
-| `ReasonCode`             | Meaning                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------- |
-| `not-collected`          | No capture is served and no failure is recorded.                                   |
-| `offline`                | Refreshes are disabled by `PURSE_OFFLINE` ([config-file.md](config-file.md)).      |
-| `no-credentials`         | The host resolves no credential for the provider.                                  |
-| `unsupported-auth`       | The provider's credential type is not one the adapter can use.                     |
-| `no-plan`                | The vendor reports the credential as not covered by the provider's subscription.   |
-| `endpoint-mismatch`      | A base URL the host uses for the provider is not on the adapter's provider origin. |
-| `network`                | A request failed before a response arrived.                                        |
-| `timeout`                | A request or command exceeded its own deadline.                                    |
-| `deadline`               | The refresh exceeded its refresh deadline.                                         |
-| `redirect`               | A response was a redirect.                                                         |
-| `response-too-large`     | A response body or command output exceeded its cap.                                |
-| `http-401`               | A response had status 401.                                                         |
-| `http-403`               | A response had status 403.                                                         |
-| `http-429`               | A response had status 429.                                                         |
-| `http-error`             | A response had another non-2xx status.                                             |
-| `bad-response`           | A body is not JSON or violates the shape the adapter spec requires.                |
-| `vendor-error`           | A well-formed body reports failure in its own envelope.                            |
-| `empty-response`         | A well-formed body carries no data for the facet.                                  |
-| `not-observed`           | No inference response of the provider has carried the headers the facet needs.     |
-| `gcloud-missing`         | The `gcloud` executable was not found.                                             |
-| `gcloud-unauthenticated` | `gcloud` has no usable account.                                                    |
-| `gcloud-failed`          | `gcloud` failed otherwise or printed unusable output.                              |
-| `project-unresolved`     | The cloud project owning the provider's API key could not be determined.           |
-| `internal`               | An unexpected failure inside pi-dent-purse.                                        |
+| `ReasonCode`             | Meaning                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `not-collected`          | No capture is served and no failure is recorded.                                        |
+| `offline`                | Refreshes are disabled by `PURSE_OFFLINE` ([config-file.md](config-file.md)).           |
+| `no-credentials`         | The host resolves no credential for the provider.                                       |
+| `credential-error`       | The host failed to resolve the provider's credential, as when an OAuth sign-in expired. |
+| `unsupported-auth`       | The provider's credential type is not one the adapter can use.                          |
+| `no-plan`                | The vendor reports the credential as not covered by the provider's subscription.        |
+| `endpoint-mismatch`      | A base URL the host uses for the provider is not on the adapter's provider origin.      |
+| `network`                | A request failed before a response arrived.                                             |
+| `timeout`                | A request or command exceeded its own deadline.                                         |
+| `deadline`               | The refresh exceeded its refresh deadline.                                              |
+| `redirect`               | A response was a redirect.                                                              |
+| `response-too-large`     | A response body or command output exceeded its cap.                                     |
+| `http-401`               | A response had status 401.                                                              |
+| `http-403`               | A response had status 403.                                                              |
+| `http-429`               | A response had status 429.                                                              |
+| `http-error`             | A response had another non-2xx status.                                                  |
+| `bad-response`           | A body is not JSON or violates the shape the adapter spec requires.                     |
+| `vendor-error`           | A well-formed body reports failure in its own envelope.                                 |
+| `empty-response`         | A well-formed body carries no data for the facet.                                       |
+| `not-observed`           | No inference response of the provider has carried the headers the facet needs.          |
+| `gcloud-missing`         | The `gcloud` executable was not found.                                                  |
+| `gcloud-unauthenticated` | `gcloud` has no usable account.                                                         |
+| `gcloud-failed`          | `gcloud` failed otherwise or printed unusable output.                                   |
+| `project-unresolved`     | The cloud project owning the provider's API key could not be determined.                |
+| `internal`               | An unexpected failure inside pi-dent-purse.                                             |
 
 ## 7. Content restrictions {#content-restrictions}
 

@@ -7,17 +7,18 @@ the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](b
 
 ## 1. Adapters {#adapters}
 
-| Adapter                                            | Provider       |
-| -------------------------------------------------- | -------------- |
-| [adapter-anthropic.md](adapter-anthropic.md)       | `anthropic`    |
-| [adapter-zai.md](adapter-zai.md)                   | `zai`          |
-| [adapter-deepseek.md](adapter-deepseek.md)         | `deepseek`     |
-| [adapter-google.md](adapter-google.md)             | `google`       |
-| [adapter-antigravity.md](adapter-antigravity.md)   | `antigravity`  |
-| [adapter-openai-codex.md](adapter-openai-codex.md) | `openai-codex` |
-| [adapter-exa.md](adapter-exa.md)                   | `exa`          |
-| [adapter-amd.md](adapter-amd.md)                   | `amd`          |
-| [adapter-opencode-go.md](adapter-opencode-go.md)   | `opencode-go`  |
+| Adapter                                                  | Provider          |
+| -------------------------------------------------------- | ----------------- |
+| [adapter-anthropic.md](adapter-anthropic.md)             | `anthropic`       |
+| [adapter-zai.md](adapter-zai.md)                         | `zai`             |
+| [adapter-deepseek.md](adapter-deepseek.md)               | `deepseek`        |
+| [adapter-google.md](adapter-google.md)                   | `google`          |
+| [adapter-antigravity.md](adapter-antigravity.md)         | `antigravity`     |
+| [adapter-openai-codex.md](adapter-openai-codex.md)       | `openai-codex`    |
+| [adapter-exa.md](adapter-exa.md)                         | `exa`             |
+| [adapter-amd.md](adapter-amd.md)                         | `amd`             |
+| [adapter-opencode-go.md](adapter-opencode-go.md)         | `opencode-go`     |
+| [adapter-google-ai-ultra.md](adapter-google-ai-ultra.md) | `google-ai-ultra` |
 
 An adapter's id is its provider id. Every other provider has no adapter. A tool provider is a
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs
@@ -101,7 +102,9 @@ The same shape serves price derivation ([prices.md, derivation](prices.md#deriva
 ## 3. Credentials and checks {#credentials}
 
 - Credentials come only from the model registry of the live context: `apiKey` and `baseUrl`
-  from `getProviderAuth(<provider>)` (`auth.apiKey`, `auth.baseUrl`); `oauth` is
+  from `getProviderAuth(<provider>)` (`auth.apiKey`, `auth.baseUrl`), where an absent `auth.apiKey`
+  is the token of an `authorization` header (name in any letter case) of `auth.headers` whose
+  value is `Bearer ` followed by a non-empty token; `oauth` is
   `isUsingOAuth(<first inventory model of the provider>)`. The exceptions are the Google access
   token ([adapter-google.md](adapter-google.md)) and a tool provider's credentials: `apiKey` is
   the value of its credential variable in the environment of the pi process, absent when unset,

@@ -55,7 +55,8 @@ units; per provider, lines in this order:
    `percent` and `limit` are both `null` and `used` is known; then `<used>/<limit> <unit>` when
    `limit` is known, `<used> <unit>` when only `used` is known, an unknown `used` rendered `?`
    (with unit `currency`, the window's `currency` code as the unit, and `used` and `limit`
-   with two decimals); reset as the duration until `resetsAt` when known.
+   with two decimals); reset as the duration until `resetsAt` when known. Then, per share in
+   order, a line `share <model> <percent>%`.
 4. Per balance item: amount with two decimals, currency, `(assumed)` when `currencyAssumed`.
 5. Per model, in ascending order of UTF-16 code units of the model id: model id, input,
    output, cache-read, and cache-write rates per

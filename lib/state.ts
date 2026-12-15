@@ -26,6 +26,7 @@ export type ReasonCode =
   | "not-collected"
   | "offline"
   | "no-credentials"
+  | "credential-error"
   | "no-plan"
   | "unsupported-auth"
   | "endpoint-mismatch"
@@ -69,6 +70,12 @@ export type Facet<T> =
   | { state: "not-exposed" }
   | { state: "unavailable"; reason: ReasonCode };
 
+/** A model's part of a window's consumed usage (specs/billing-state.md#limit-window). */
+export interface Share {
+  model: string;
+  percent: number;
+}
+
 /** A limit window's captured fields (specs/billing-state.md#limit-window). */
 export interface LimitWindowBase {
   id: string;
@@ -82,6 +89,7 @@ export interface LimitWindowBase {
   models: string[] | null;
   currency?: string;
   source: Source;
+  shares?: Share[];
 }
 
 /** A limit window in a provider entry (specs/billing-state.md#limit-window). */
