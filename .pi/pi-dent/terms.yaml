@@ -1,7 +1,7 @@
 terms:
   - id: access-token
     label: access token
-    meaning: "A short-lived OAuth token an adapter sends as a bearer credential: Google's from gcloud, or Antigravity's from its credential"
+    meaning: "A short-lived OAuth token an adapter sends as a bearer credential, such as Google's from gcloud"
     owner: specs/adapter-google.md
     group: Collection
     key: shared
@@ -13,6 +13,9 @@ terms:
       - date: 2026-11-26
         op: update
         meaning: The short-lived Google OAuth token printed by gcloud
+      - date: 2026-12-15
+        op: update
+        meaning: "A short-lived OAuth token an adapter sends as a bearer credential: Google's from gcloud, or Antigravity's from its credential"
   - id: adapter
     label: adapter
     meaning: "The purse component collecting one provider's billing state from its vendor, per adapter-contract.md"
@@ -518,7 +521,7 @@ terms:
   - id: credits
     label: credits
     meaning: "Vendor plan credits held on an account, reported as limit windows, not as a currency"
-    owner: specs/adapter-antigravity.md
+    owner: specs/billing-state.md
     group: Adapters
     key: shared
     status: active
@@ -529,6 +532,10 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+      - date: 2026-12-15
+        op: reown
+        from: specs/adapter-antigravity.md
+        to: specs/billing-state.md
   - id: credits-request
     label: credits request
     meaning: "Exa's request for the team's credit balance"
@@ -624,7 +631,7 @@ terms:
         op: update
   - id: duration-token
     label: duration token
-    meaning: "The 5h or 7d token of a bucket's display name that fixes its window length"
+    meaning: "The 5h or 7d token of an Antigravity bucket's window or name that fixes its window length"
     owner: specs/adapter-antigravity.md
     group: Adapters
     key: local
@@ -632,6 +639,9 @@ terms:
     history:
       - date: 2026-11-26
         op: add
+      - date: 2026-12-15
+        op: update
+        meaning: "The 5h or 7d token of a bucket's display name that fixes its window length"
   - id: effective-rate
     label: effective rate
     meaning: "A rate multiplied by the schedule's multiplier while the schedule is active"
@@ -867,7 +877,7 @@ terms:
         op: update
   - id: group-tag
     label: group tag
-    meaning: "A quota pool's family tokens joined with /"
+    meaning: "A quota pool's family tokens joined with /, used in its window labels"
     owner: specs/adapter-antigravity.md
     group: Adapters
     key: local
@@ -879,6 +889,9 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+      - date: 2026-12-15
+        op: update
+        meaning: "A quota pool's family tokens joined with /"
   - id: guidance-message
     label: guidance message
     meaning: "The custom message presenting billing annotations and the session's rules to the main session"
@@ -1065,7 +1078,7 @@ terms:
         from: specs/thesaurus.md
       - date: 2026-11-26
         op: update
-        meaning: One inventory entry in the shape of specs/adapter-contract.md#inventory-model
+        meaning: "One inventory entry in the shape of specs/adapter-contract.md#inventory-model"
   - id: issue-order
     label: issue order
     meaning: The order in which an adapter issued its requests and commands
@@ -1229,7 +1242,7 @@ terms:
         op: update
   - id: matching-models
     label: matching models
-    meaning: The inventory model ids that contain a family token of a quota pool
+    meaning: "The inventory model ids of a quota pool: those containing one of its family tokens or equal to one of its listed model names"
     owner: specs/adapter-antigravity.md
     group: Adapters
     key: local
@@ -1241,6 +1254,9 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+      - date: 2026-12-15
+        op: update
+        meaning: The inventory model ids that contain a family token of a quota pool
   - id: metric-type
     label: metric type
     meaning: A Cloud Monitoring quota metric type string
@@ -1401,13 +1417,13 @@ terms:
     group: Billing state
     key: shared
     status: active
-    distinguish:
-      - quota-summary
     history:
       - date: 2026-11-14
         op: import
         from: specs/thesaurus.md
       - date: 2026-11-26
+        op: update
+      - date: 2026-12-15
         op: update
   - id: price
     label: price
@@ -1617,7 +1633,7 @@ terms:
         op: update
   - id: quota-pool
     label: quota pool
-    meaning: An Antigravity quota group shared by several models
+    meaning: "An Antigravity quota group that agy /usage reports, shared by several models"
     owner: specs/adapter-antigravity.md
     group: Adapters
     key: local
@@ -1629,20 +1645,27 @@ terms:
         op: add
       - date: 2026-11-26
         op: update
+      - date: 2026-12-15
+        op: update
+        meaning: An Antigravity quota group shared by several models
   - id: quota-summary
     label: quota summary
     meaning: "Antigravity's first request of a refresh, which yields the quota pool windows"
     owner: specs/adapter-antigravity.md
     group: Adapters
     key: local
-    status: active
-    distinguish:
-      - plan
+    status: deprecated
+    reason: out-of-scope
     history:
       - date: 2026-11-26
         op: add
       - date: 2026-11-26
         op: update
+      - date: 2026-12-15
+        op: update
+      - date: 2026-12-15
+        op: deprecate
+        reason: out-of-scope
   - id: rate
     label: rate
     meaning: "USD per million tokens for one token class: input, output, cache read, cache write"
