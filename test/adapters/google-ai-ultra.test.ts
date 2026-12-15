@@ -270,7 +270,7 @@ test("another failed request is a whole failure with its reason (specs/adapter-g
   });
 });
 
-test("credentials resolving undefined is no-credentials with no request (specs/adapter-google-ai-ultra.md#authentication)", async () => {
+test("credentials resolving undefined is no-credentials with no request (specs/adapter-contract.md#credentials)", async () => {
   const h = harness(ok(FIXTURE));
   const deps: AdapterDependencies = { ...h.deps, credentials: async () => undefined };
   assert.deepEqual(await googleAiUltra.run(deps, new AbortController().signal), {
@@ -279,7 +279,7 @@ test("credentials resolving undefined is no-credentials with no request (specs/a
   assert.equal(h.requests.length, 0);
 });
 
-test("credentials throwing is internal (specs/adapter-google-ai-ultra.md#authentication)", async () => {
+test("credentials throwing is internal (specs/adapter-contract.md#boundary)", async () => {
   const h = harness(ok(FIXTURE));
   const deps: AdapterDependencies = {
     ...h.deps,
