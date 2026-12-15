@@ -74,6 +74,20 @@ export function createBoot(): Boot {
 
 const processBoot = createBoot();
 
+/** The token of an `authorization` `Bearer` header (specs/adapter-contract.md#credentials). */
+function bearerTokenOf(
+  headers: Readonly<Record<string, string | null>> | undefined,
+): string | undefined {
+  if (headers === undefined) return undefined;
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() !== "authorization" || typeof value !== "string") continue;
+    if (!value.startsWith("Bearer ")) continue;
+    const token = value.slice("Bearer ".length);
+    if (token !== "") return token;
+  }
+  return undefined;
+}
+
 /** The RefreshHost over a live context's model registry (docs/development.md, Wiring). */
 function hostOver(ctx: ExtensionContext): RefreshHost {
   const registry = ctx.modelRegistry;
@@ -99,7 +113,8 @@ function hostOver(ctx: ExtensionContext): RefreshHost {
       const result = await registry.getProviderAuth(provider);
       const first = registry.getAll().find((model) => model.provider === provider);
       if (result === undefined || first === undefined) return;
-      const { apiKey, baseUrl } = result.auth;
+      const { apiKey: directKey, baseUrl } = result.auth;
+      const apiKey = directKey ?? bearerTokenOf(result.auth.headers);
       return {
         ...(apiKey === undefined ? {} : { apiKey }),
         ...(baseUrl === undefined ? {} : { baseUrl }),

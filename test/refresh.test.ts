@@ -487,6 +487,7 @@ test("backoffSeconds: reasons, doubling, cap, retry-after clamp", () => {
     "http-401",
     "http-403",
     "no-credentials",
+    "credential-error",
     "no-plan",
     "unsupported-auth",
     "endpoint-mismatch",
@@ -1012,13 +1013,49 @@ test("without live context no refresh starts and nothing is recorded", async () 
   assert.equal(h.adapter.calls, 1);
 });
 
-test("a rejecting credential lookup fails the refresh with internal", async () => {
+test("a rejecting credential lookup fails with credential-error and 3600 s backoff", async () => {
+  const secret = "context-secret-message";
+  let calls = 0;
   const h = setup(() => ok(), {
-    credentials: () => Promise.reject(new Error("context is stale")),
+    credentials: () => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error(secret)) : Promise.resolve(KEY);
+    },
   });
   const entry = await h.request("auto");
   assert.equal(h.adapter.calls, 0);
-  assert.equal(entry.reason, "internal");
+  assert.equal(entry.status, "unavailable");
+  assert.equal(entry.reason, "credential-error");
+  assert.equal(JSON.stringify(entry).includes(secret), false);
+  await h.time.advance(3600 * SECOND - 1);
+  await h.request("auto");
+  assert.equal(h.adapter.calls, 0);
+  await h.time.advance(1);
+  await h.request("auto");
+  assert.equal(h.adapter.calls, 1);
+});
+
+test("a later credential re-resolution that rejects yields undefined", async () => {
+  let calls = 0;
+  const seen: unknown[] = [];
+  const h = setup(
+    async (_call, _signal, deps) => {
+      seen.push(await deps.credentials());
+      seen.push(await deps.credentials());
+      return ok();
+    },
+    {
+      credentials: () => {
+        calls += 1;
+        return calls === 1
+          ? Promise.resolve(KEY)
+          : Promise.reject(new Error("late-secret-message"));
+      },
+    },
+  );
+  const entry = await h.request("auto");
+  assert.equal(entry.status, "ok");
+  assert.deepEqual(seen, [{ apiKey: "key-1", oauth: true }, undefined]);
 });
 
 test("a throwing change callback does not break the refresh", async () => {

@@ -493,11 +493,14 @@ export function createRefresher(options: RefresherOptions): Refresher {
     host: RefreshHost,
   ): Promise<AdapterDependencies | ReasonCode> {
     const inventory = host.inventory(adapter.id);
-    const checked = checkCredentials(
-      adapter.providerOrigin,
-      await credentialsOf(adapter, host),
-      inventory,
-    );
+    let resolved: ProviderCredentials | undefined;
+    try {
+      resolved = await credentialsOf(adapter, host);
+    } catch {
+      // specs/refresh.md#refresh: credential resolution throwing fails with `credential-error`.
+      return "credential-error";
+    }
+    const checked = checkCredentials(adapter.providerOrigin, resolved, inventory);
     if (typeof checked === "string") return checked;
     let first = true;
     const credentials: Credentials = async () => {
@@ -507,12 +510,17 @@ export function createRefresher(options: RefresherOptions): Refresher {
       }
       const current = options.host();
       if (current === undefined) return;
-      const again = checkCredentials(
-        adapter.providerOrigin,
-        await credentialsOf(adapter, current),
-        current.inventory(adapter.id),
-      );
-      return typeof again === "string" ? undefined : again;
+      try {
+        const again = checkCredentials(
+          adapter.providerOrigin,
+          await credentialsOf(adapter, current),
+          current.inventory(adapter.id),
+        );
+        return typeof again === "string" ? undefined : again;
+      } catch {
+        // specs/adapter-contract.md#credentials: a later resolution never rejects.
+        return;
+      }
     };
     return {
       transport: transportOf(adapter),

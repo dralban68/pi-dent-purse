@@ -101,7 +101,9 @@ interface Context {
   statuses: (string | undefined)[];
 }
 
-function makeContext(options: { hasUI?: boolean; guidance?: string } = {}): Context {
+function makeContext(
+  options: { hasUI?: boolean; guidance?: string; providerAuth?: object } = {},
+): Context {
   const notifications: Context["notifications"] = [];
   const statuses: Context["statuses"] = [];
   const branch: object[] =
@@ -116,7 +118,7 @@ function makeContext(options: { hasUI?: boolean; guidance?: string } = {}): Cont
     modelRegistry: {
       getAll: () => [MODEL],
       getAvailable: () => [MODEL],
-      getProviderAuth: async () => ({ auth: { apiKey: "test-key" } }),
+      getProviderAuth: async () => options.providerAuth ?? { auth: { apiKey: "test-key" } },
       isUsingOAuth: () => true,
     },
     ui: {
@@ -604,4 +606,51 @@ test("a tool provider is known by its non-empty credential variable and refreshe
   assert.equal(answer.providers?.["exa"]?.status, "ok");
   assert.deepEqual(answer.providers?.["exa"]?.models, {});
   assert.deepEqual(keys, ["tool-key"]);
+});
+
+test("credentials: an absent apiKey falls back to an authorization Bearer header", async () => {
+  const keys: string[] = [];
+  const adapter: Adapter = {
+    id: "anthropic",
+    providerOrigin: "https://example.test",
+    hostAllowlist: ["https://example.test"],
+    exposedFacets: ["plan"],
+    freshnessSeconds: 300,
+    run: async (deps) => {
+      keys.push((await deps.credentials())?.apiKey ?? "");
+      return { facets: { plan: { state: "known", value: "pro" } } };
+    },
+  };
+  const runWith = async (providerAuth: object) => {
+    keys.length = 0;
+    const state = harness(CONFIGURATION, undefined, {
+      adapters: new Map([["anthropic", adapter]]),
+    });
+    state.pi.fire(
+      "session_start",
+      { reason: "startup" },
+      makeContext({ hasUI: false, providerAuth }),
+    );
+    const reply = state.pi.query({ providers: ["anthropic"], mode: "refresh" });
+    assert.ok(reply);
+    return { answer: await reply, keys: [...keys] };
+  };
+
+  const mixedCase = await runWith({
+    auth: { headers: { AuThOrIzAtIoN: "Bearer header-key" } },
+  });
+  assert.equal(mixedCase.answer.providers?.["anthropic"]?.status, "ok");
+  assert.deepEqual(mixedCase.keys, ["header-key"]);
+
+  const direct = await runWith({
+    auth: { apiKey: "direct-key", headers: { authorization: "Bearer header-key" } },
+  });
+  assert.equal(direct.answer.providers?.["anthropic"]?.status, "ok");
+  assert.deepEqual(direct.keys, ["direct-key"]);
+
+  for (const value of ["Bearer ", "Basic abc", "Bearer"]) {
+    const ignored = await runWith({ auth: { headers: { authorization: value } } });
+    assert.equal(ignored.answer.providers?.["anthropic"]?.reason, "no-credentials", value);
+    assert.deepEqual(ignored.keys, [], value);
+  }
 });
