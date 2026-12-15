@@ -1,0 +1,8 @@
+{
+  "remainingPercentage": 62.5,
+  "resetTime": "2026-12-01T00:00:00Z",
+  "modelUsages": [
+    { "modelId": "gemini-redacted-pro", "usedPercentage": 25 },
+    { "modelId": "gemini-redacted-flash", "usedPercentage": 12.5 }
+  ]
+}
