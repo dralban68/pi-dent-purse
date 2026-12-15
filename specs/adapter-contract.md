@@ -23,9 +23,10 @@ the cache per [refresh.md](refresh.md); facet values follow [billing-state.md](b
 An adapter's id is its provider id. Every other provider has no adapter. A tool provider is a
 provider whose adapter spec fixes a credential variable; it has no provider origin and needs
 no inventory model. A command adapter is an adapter whose spec fixes neither a provider origin
-nor a credential variable, nor any host allowlist origin: it reads its data only through the command runner, its host
+nor a credential variable: it reads its data only through the command runner, its host
 allowlist is empty, and no credentials are resolved or checked for it
-([credentials and checks](#credentials)). Each adapter spec fixes:
+([credentials and checks](#credentials)). Every other adapter fixes a provider origin. Each adapter
+spec fixes:
 
 | Constant            | Contract                                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
