@@ -106,13 +106,18 @@ function makeAdapter(
   freshnessSeconds = 300,
   exposedFacets: readonly FacetName[] = ["plan"],
   toolVariable?: string,
+  commandAdapter = false,
 ): TestAdapter {
+  const originPart: { providerOrigin?: string } = commandAdapter
+    ? {}
+    : { providerOrigin: "https://example.test" };
+  const credentialPart: { credentialVariable?: string } =
+    commandAdapter || toolVariable === undefined ? {} : { credentialVariable: toolVariable };
   const adapter: TestAdapter = {
     id: "anthropic",
-    ...(toolVariable === undefined
-      ? { providerOrigin: "https://example.test" }
-      : { credentialVariable: toolVariable }),
-    hostAllowlist: ["https://example.test"],
+    ...originPart,
+    ...credentialPart,
+    hostAllowlist: commandAdapter ? [] : ["https://example.test"],
     exposedFacets,
     freshnessSeconds,
     calls: 0,
@@ -172,6 +177,8 @@ function setup(
     environment?: (variable: string) => string | undefined;
     /** When `value` is true, the host factory throws. */
     hostThrows?: { value: boolean };
+    /** The adapter is a command adapter: no provider origin, no credential variable, empty allowlist. */
+    commandAdapter?: boolean;
   } = {},
 ): Harness {
   const time = new FakeTime();
@@ -180,6 +187,7 @@ function setup(
     options.freshnessSeconds,
     options.exposedFacets,
     options.toolVariable,
+    options.commandAdapter === true,
   );
   const changes: string[] = [];
   const live = { value: true };
@@ -1000,6 +1008,51 @@ test("a tool provider's credentials are its variable's value, without oauth or b
   );
   await h.request("auto");
   assert.deepEqual(seen, [{ apiKey: "tool-key", oauth: false }]);
+});
+
+const AGY_MODEL: InventoryModel = {
+  id: "agy-model",
+  baseUrl: "agy-provider://antigravity",
+  cost: { input: 1, output: 2, cacheRead: 0.1, cacheWrite: 0.2 },
+};
+
+test("a command adapter runs with no credentials and a non-https inventory baseUrl", async () => {
+  let credentialCalls = 0;
+  const seen: unknown[] = [];
+  const h = setup(
+    async (_call, _signal, deps) => {
+      seen.push(await deps.credentials());
+      return ok();
+    },
+    {
+      commandAdapter: true,
+      inventory: [AGY_MODEL],
+      credentials: () => {
+        credentialCalls += 1;
+        return Promise.resolve(undefined);
+      },
+    },
+  );
+  const entry = await h.request("auto");
+  assert.equal(h.adapter.calls, 1);
+  assert.equal(entry.status, "ok");
+  assert.equal(entry.reason, null);
+  assert.equal(credentialCalls, 0);
+  assert.deepEqual(seen, [undefined]);
+});
+
+test("a command adapter without inventory models never starts a refresh", async () => {
+  const h = setup(() => ok(), { commandAdapter: true, inventory: [] });
+  const entry = await h.request("auto");
+  assert.equal(h.adapter.calls, 0);
+  assert.equal(entry.status, "unknown-provider");
+});
+
+test("a command adapter's transport is bound to an empty allowlist once", async () => {
+  const h = setup(() => ok(), { commandAdapter: true, inventory: [AGY_MODEL] });
+  await h.request("auto");
+  await h.request("refresh", { bypass: true });
+  assert.deepEqual(h.allowlists, [[]]);
 });
 
 test("without live context no refresh starts and nothing is recorded", async () => {

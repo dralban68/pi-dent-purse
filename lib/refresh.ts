@@ -370,6 +370,33 @@ function sealCapture(adapter: Adapter, capture: Capture): Capture | null {
   }
 }
 
+/** Whether the adapter is a command adapter (specs/adapter-contract.md#adapters): its spec fixes neither a provider origin nor a credential variable. */
+function isCommandAdapter(adapter: Adapter): boolean {
+  return adapter.providerOrigin === undefined && adapter.credentialVariable === undefined;
+}
+
+/**
+ * The credentials of the adapter's provider (specs/refresh.md#refresh): a tool provider's `apiKey` is the
+ * value of its credential variable, absent when unset, with no `oauth` and no `baseUrl`;
+ * every other provider's come from the host; a command adapter resolves none
+ * (specs/adapter-contract.md#credentials).
+ */
+async function credentialsOf(
+  adapter: Adapter,
+  host: RefreshHost,
+  environment: (variable: string) => string | undefined,
+): Promise<ProviderCredentials | undefined> {
+  // specs/adapter-contract.md#credentials: a command adapter resolves no credentials.
+  if (isCommandAdapter(adapter)) return;
+  const variable = adapter.credentialVariable;
+  if (variable === undefined) return host.credentials(adapter.id);
+  const value = environment(variable);
+  return {
+    ...(value === undefined ? {} : { apiKey: value }),
+    oauth: false,
+  };
+}
+
 /** Creates the refresh module; one instance holds the process-wide cache. */
 export function createRefresher(options: RefresherOptions): Refresher {
   const { clock, configuration, onChanged } = options;
@@ -474,33 +501,30 @@ export function createRefresher(options: RefresherOptions): Refresher {
     return transport;
   }
 
-  /**
-   * The credentials of the adapter's provider (specs/refresh.md#refresh): a tool provider's `apiKey` is the
-   * value of its credential variable, absent when unset, with no `oauth` and no `baseUrl`;
-   * every other provider's come from the host.
-   */
-  function credentialsOf(
-    adapter: Adapter,
-    host: RefreshHost,
-  ): Promise<ProviderCredentials | undefined> {
-    const variable = adapter.credentialVariable;
-    if (variable === undefined) return host.credentials(adapter.id);
-    const value = options.environment(variable);
-    return Promise.resolve({
-      ...(value === undefined ? {} : { apiKey: value }),
-      oauth: false,
-    });
-  }
-
-  /** Resolves and checks credentials, then builds the adapter's dependencies (specs/refresh.md#cache, specs/refresh.md#refresh). */
+  /** Resolves and checks credentials, then builds the adapter's dependencies (specs/refresh.md#cache, specs/refresh.md#refresh); a command adapter resolves no credentials and runs none of the checks (specs/adapter-contract.md#credentials). */
   async function prepare(
     adapter: Adapter,
     host: RefreshHost,
   ): Promise<AdapterDependencies | ReasonCode> {
     const inventory = host.inventory(adapter.id);
+    if (isCommandAdapter(adapter)) {
+      // specs/adapter-contract.md#credentials: a command adapter's `credentials` dependency resolves `undefined`.
+      return {
+        transport: transportOf(adapter),
+        commandRunner: options.commandRunner,
+        credentials: async () => {
+          return;
+        },
+        inventory,
+        clock,
+        configuration: settingsOf(adapter.id),
+        store: storeOf(adapter),
+        observations: { latest: () => observations.get(adapter.id) },
+      };
+    }
     let resolved: ProviderCredentials | undefined;
     try {
-      resolved = await credentialsOf(adapter, host);
+      resolved = await credentialsOf(adapter, host, options.environment);
     } catch {
       // specs/refresh.md#refresh: credential resolution throwing fails with `credential-error`.
       return "credential-error";
@@ -518,7 +542,7 @@ export function createRefresher(options: RefresherOptions): Refresher {
         if (current === undefined) return;
         const again = checkCredentials(
           adapter.providerOrigin,
-          await credentialsOf(adapter, current),
+          await credentialsOf(adapter, current, options.environment),
           current.inventory(adapter.id),
         );
         return typeof again === "string" ? undefined : again;

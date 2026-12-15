@@ -24,10 +24,14 @@ export interface Adapter extends AdapterProfile {
   id: string;
   /**
    * The https origin the host sends the provider's inference requests to (specs/adapter-contract.md#adapters); absent
-   * for a tool provider, which has none.
+   * for a tool provider, which has none, and for a command adapter, whose spec fixes no provider origin
+   * (specs/adapter-contract.md#adapters).
    */
   providerOrigin?: string;
-  /** The https origins the adapter may contact (specs/adapter-contract.md#adapters). */
+  /**
+   * The https origins the adapter may contact (specs/adapter-contract.md#adapters); empty for a command
+   * adapter, which contacts none (specs/adapter-contract.md#adapters).
+   */
   hostAllowlist: readonly string[];
   /**
    * Runs one refresh (specs/adapter-contract.md#boundary). Must not throw across the boundary: an unexpected exception
@@ -39,7 +43,9 @@ export interface Adapter extends AdapterProfile {
 /**
  * The only way an adapter reaches the outside (specs/adapter-contract.md#boundary). The refresh layer builds it after
  * the specs/adapter-contract.md#credentials checks passed: `transport` is bound to the adapter's `hostAllowlist`, and
- * `credentials` resolves to checked credentials.
+ * `credentials` resolves to checked credentials. For a command adapter (specs/adapter-contract.md#adapters) the
+ * refresh layer resolves no credentials and runs none of the checks; its `credentials` dependency resolves
+ * `undefined` (specs/adapter-contract.md#credentials).
  */
 export interface AdapterDependencies {
   transport: Transport;
@@ -147,7 +153,8 @@ export interface CheckedCredentials {
 /**
  * Credentials of the adapter's provider (specs/adapter-contract.md#boundary, specs/adapter-contract.md#credentials): the first call returns the credentials
  * the refresh checked; each later call resolves and checks them afresh, `undefined` when the
- * checks fail.
+ * checks fail. For a command adapter (specs/adapter-contract.md#adapters) every call resolves
+ * `undefined` (specs/adapter-contract.md#credentials).
  */
 export type Credentials = () => Promise<CheckedCredentials | undefined>;
 
