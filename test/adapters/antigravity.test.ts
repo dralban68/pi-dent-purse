@@ -2,413 +2,466 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import type { AdapterDependencies, TransportOutcome, TransportRequest } from "../../lib/adapter.ts";
+import type {
+  AdapterDependencies,
+  CommandOutcome,
+  CommandRequest,
+  InventoryModel,
+  Store,
+  TransportRequest,
+} from "../../lib/adapter.ts";
 import { antigravity } from "../../lib/adapters/antigravity.ts";
-import type { AdapterResult, AdapterSuccess, LimitWindowCapture } from "../../lib/state.ts";
+import type {
+  AdapterFailure,
+  AdapterResult,
+  AdapterSuccess,
+  LimitWindowCapture,
+} from "../../lib/state.ts";
 
-/** The `apiKey` blob the host stores for the provider (redacted; never a real credential). */
-const TOKEN = "unit-test-token";
-const PROJECT = "unit-test-project";
-const API_KEY = JSON.stringify({ token: TOKEN, projectId: PROJECT });
-
-const QUOTA_FIXTURE = readFileSync(
-  new URL("../fixtures/antigravity/quota-summary.json", import.meta.url),
+const USAGE_FIXTURE = readFileSync(
+  new URL("../fixtures/antigravity/agy-usage.json", import.meta.url),
   "utf8",
 );
-const ASSIST_FIXTURE = readFileSync(
-  new URL("../fixtures/antigravity/load-code-assist.json", import.meta.url),
+const USAGE_ERROR_FIXTURE = readFileSync(
+  new URL("../fixtures/antigravity/agy-usage-error.json", import.meta.url),
   "utf8",
 );
+
+const NOW = 1794660000000;
+const VERSION_OK: CommandOutcome = { code: 0, stdout: "agy 1.5.31\n", stderr: "" };
+const USAGE_OK: CommandOutcome = { code: 0, stdout: USAGE_FIXTURE, stderr: "" };
+
+const MODELS: readonly InventoryModel[] = [
+  "gemini-4-neon",
+  "orchestrator-neon",
+  "claude-opus-5-5",
+  "other-model",
+].map((id) => ({
+  id,
+  baseUrl: "https://example.invalid",
+  cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
+}));
+
+class FakeStore implements Store {
+  readonly values = new Map<string, { value: unknown; ttlSeconds: number | undefined }>();
+
+  get(key: string): unknown {
+    return this.values.get(key)?.value;
+  }
+
+  set(key: string, value: unknown, ttlSeconds?: number): void {
+    this.values.set(key, { value, ttlSeconds });
+  }
+}
+
+interface HarnessOptions {
+  version?: CommandOutcome;
+  usage?: CommandOutcome;
+  runner?: (request: CommandRequest) => Promise<CommandOutcome>;
+  store?: FakeStore;
+  inventory?: readonly InventoryModel[];
+}
 
 interface Harness {
   deps: AdapterDependencies;
-  requests: TransportRequest[];
-  apiKeys: string[];
+  commands: CommandRequest[];
+  transports: TransportRequest[];
+  counts: { credentials: number };
+  store: FakeStore;
 }
 
-function harness(outcomes: readonly TransportOutcome[], oauth = true): Harness {
-  const requests: TransportRequest[] = [];
-  const apiKeys: string[] = [];
+function harness(options: HarnessOptions = {}): Harness {
+  const commands: CommandRequest[] = [];
+  const transports: TransportRequest[] = [];
+  const counts = { credentials: 0 };
+  const store = options.store ?? new FakeStore();
   const deps: AdapterDependencies = {
     transport: async (request) => {
-      requests.push(request);
-      return (
-        outcomes[requests.length - 1] ??
-        outcomes[outcomes.length - 1] ?? {
-          reason: "network",
-        }
-      );
+      transports.push(request);
+      return { reason: "internal" };
     },
-    commandRunner: async () => {
-      throw new Error("no commands");
+    commandRunner: async (request) => {
+      commands.push(request);
+      if (options.runner !== undefined) return options.runner(request);
+      if (request.args.includes("--version")) return options.version ?? VERSION_OK;
+      return options.usage ?? USAGE_OK;
     },
     credentials: async () => {
-      apiKeys.push(API_KEY);
-      return oauth ? { apiKey: API_KEY, oauth } : { apiKey: "unit-test-api-key", oauth: false };
+      counts.credentials += 1;
+      return { apiKey: "unused", oauth: false };
     },
-    inventory: [
-      {
-        id: "gemini-3.8-pro",
-        baseUrl: "https://daily-cloudcode-pa.googleapis.com",
-        cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
-      },
-    ],
-    clock: () => 1794660000000,
+    inventory: options.inventory ?? MODELS,
+    clock: () => NOW,
     configuration: {},
-    store: { get: () => undefined, set: () => {} },
+    store,
     observations: { latest: () => undefined },
   };
-  return { deps, requests, apiKeys };
+  return { deps, commands, transports, counts, store };
 }
 
-function ok(body: string): TransportOutcome {
-  return { status: 200, headers: {}, body };
-}
-
-function status(
-  reason: "http-403" | "http-429" | "http-error",
-  statusCode?: number,
-  retryAfter?: number,
-): TransportOutcome {
-  const outcome: TransportOutcome & { reason: string } = { reason };
-  if (statusCode !== undefined) outcome.status = statusCode;
-  if (retryAfter !== undefined) outcome.retryAfter = retryAfter;
-  return outcome;
-}
-
-async function run(outcomes: readonly TransportOutcome[], oauth = true): Promise<AdapterResult> {
-  return antigravity.run(harness(outcomes, oauth).deps, new AbortController().signal);
+async function run(h: Harness, signal = new AbortController().signal): Promise<AdapterResult> {
+  return antigravity.run(h.deps, signal);
 }
 
 function success(result: AdapterResult): AdapterSuccess {
-  if ("reason" in result) assert.fail(`expected success, got ${result.reason}`);
+  if ("reason" in result) assert.fail(`expected a success, got ${result.reason}`);
   return result;
 }
 
-/** The known limit windows of a success, else `[]`. */
-function knownWindows(result: AdapterSuccess): LimitWindowCapture[] {
-  const limits = result.facets.limits;
-  return limits !== undefined && limits.state === "known" ? limits.value : [];
+function failure(result: AdapterResult): AdapterFailure {
+  if (!("reason" in result)) assert.fail("expected a whole failure");
+  return result;
 }
 
-test("profile constants (specs/adapter-antigravity.md#constants)", () => {
+function knownWindows(result: AdapterResult): LimitWindowCapture[] {
+  const limits = success(result).facets.limits;
+  if (limits === undefined || limits.state !== "known") {
+    assert.fail(`expected known limits, got ${JSON.stringify(limits)}`);
+  }
+  return limits.value;
+}
+
+function stdoutJson(value: unknown): CommandOutcome {
+  return { code: 0, stdout: JSON.stringify(value), stderr: "" };
+}
+
+test("the adapter declares the spec's constants (specs/adapter-antigravity.md#constants)", () => {
   assert.equal(antigravity.id, "antigravity");
-  assert.equal(antigravity.providerOrigin, "https://daily-cloudcode-pa.googleapis.com");
-  assert.deepEqual(antigravity.hostAllowlist, [
-    "https://daily-cloudcode-pa.googleapis.com",
-    "https://daily-cloudcode-pa.sandbox.googleapis.com",
-    "https://cloudcode-pa.googleapis.com",
-  ]);
-  assert.deepEqual(antigravity.exposedFacets, ["plan", "limits"]);
+  assert.equal("providerOrigin" in antigravity, false);
+  assert.equal(antigravity.providerOrigin, undefined);
+  assert.deepEqual(antigravity.hostAllowlist, []);
+  assert.deepEqual(antigravity.exposedFacets, ["limits"]);
   assert.equal(antigravity.freshnessSeconds, 300);
 });
 
-test("an API key is unsupported-auth without a request (specs/adapter-antigravity.md#authentication)", async () => {
-  const h = harness([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)], false);
-  assert.deepEqual(await antigravity.run(h.deps, new AbortController().signal), {
-    reason: "unsupported-auth",
-  });
-  assert.equal(h.requests.length, 0);
+test("the version and usage commands pass the spec's arguments, deadlines, caps, and signal (specs/adapter-antigravity.md#version, specs/adapter-antigravity.md#usage)", async () => {
+  const h = harness();
+  const controller = new AbortController();
+  success(await run(h, controller.signal));
+  assert.equal(h.commands.length, 2);
+  const [version, usage] = h.commands;
+  assert.ok(version !== undefined);
+  assert.ok(usage !== undefined);
+  assert.equal(version.command, "agy");
+  assert.deepEqual(version.args, ["--version"]);
+  assert.equal(version.deadlineMs, 5_000);
+  assert.equal(version.outputCap, 4_096);
+  assert.equal(version.signal, controller.signal);
+  assert.equal(usage.command, "agy");
+  assert.deepEqual(usage.args, ["--output-format", "json", "-p", "/usage"]);
+  assert.equal(usage.deadlineMs, 12_000);
+  assert.equal(usage.outputCap, 262_144);
+  assert.equal(usage.signal, controller.signal);
+  assert.equal(h.transports.length, 0);
+  assert.equal(h.counts.credentials, 0);
 });
 
-test("a credential that is not the stored object is unsupported-auth without a request (specs/adapter-antigravity.md#authentication)", async () => {
-  for (const apiKey of [
-    "",
-    "not json",
-    "[]",
-    '{"token":"t"}',
-    '{"projectId":"p"}',
-    '{"token":"t\n","projectId":"p"}',
-  ]) {
-    const requests: TransportRequest[] = [];
-    const deps: AdapterDependencies = {
-      ...harness([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)]).deps,
-      credentials: async () => ({ apiKey, oauth: true }),
-      transport: async (request) => {
-        requests.push(request);
-        return ok("{}");
-      },
-    };
-    assert.deepEqual(await antigravity.run(deps, new AbortController().signal), {
-      reason: "unsupported-auth",
-    });
-    assert.equal(requests.length, 0);
-  }
-});
-
-test("missing credentials are no-credentials (specs/adapter-antigravity.md#authentication)", async () => {
-  const requests: TransportRequest[] = [];
-  const deps: AdapterDependencies = {
-    ...harness([]).deps,
-    credentials: async () => undefined,
-    transport: async (request) => {
-      requests.push(request);
-      return ok("{}");
+test("the version check maps its outcomes (specs/adapter-antigravity.md#version)", async () => {
+  const cases: { name: string; version: CommandOutcome; reason: string | null }[] = [
+    {
+      name: "ENOENT",
+      version: { code: 1, stdout: "", stderr: "spawn agy ENOENT" },
+      reason: "agy-missing",
     },
-  };
-  assert.deepEqual(await antigravity.run(deps, new AbortController().signal), {
-    reason: "no-credentials",
-  });
-  assert.equal(requests.length, 0);
-});
-
-test("two POSTs, the quota summary before the plan, with the verbatim bodies (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
-  const h = harness([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)]);
-  await antigravity.run(h.deps, new AbortController().signal);
-  assert.equal(h.requests.length, 2);
-  assert.deepEqual(
-    h.requests.map((request) => request.url),
-    [
-      "https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
-      "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
-    ],
-  );
-  for (const request of h.requests) {
-    assert.equal(request.method, "POST");
-    assert.deepEqual(request.headers, {
-      authorization: `Bearer ${TOKEN}`,
-      "content-type": "application/json",
-      "user-agent":
-        "antigravity/cli/1.5.5 (aidev_client; os_type=linux; arch=amd64; cl=982146307; auth_method=consumer)",
-    });
-    assert.equal(request.bodyCap, 1048576);
+    {
+      name: "other non-zero exit",
+      version: { code: 2, stdout: "", stderr: "failed" },
+      reason: "agy-failed",
+    },
+    {
+      name: "no version",
+      version: { code: 0, stdout: "agy development build", stderr: "" },
+      reason: "agy-failed",
+    },
+    {
+      name: "unbounded version digits do not match",
+      version: { code: 0, stdout: "1.1.11.2", stderr: "" },
+      reason: "agy-failed",
+    },
+    {
+      name: "1.1.10",
+      version: { code: 0, stdout: "agy 1.1.10", stderr: "" },
+      reason: "agy-failed",
+    },
+    {
+      name: "first match decides",
+      version: { code: 0, stdout: "v1.1.10 then 9.9.9", stderr: "" },
+      reason: "agy-failed",
+    },
+    {
+      name: "1.1.11",
+      version: { code: 0, stdout: "agy 1.1.11", stderr: "" },
+      reason: null,
+    },
+    {
+      name: "1.5.31",
+      version: { code: 0, stdout: "agy 1.5.31\n", stderr: "" },
+      reason: null,
+    },
+    {
+      name: "v prefix",
+      version: { code: 0, stdout: "agy v1.5.31", stderr: "" },
+      reason: null,
+    },
+  ];
+  for (const entry of cases) {
+    const h = harness({ version: entry.version });
+    const result = await run(h);
+    if (entry.reason === null) {
+      success(result);
+      assert.equal(h.commands.length, 2, entry.name);
+    } else {
+      assert.deepEqual(result, { reason: entry.reason }, entry.name);
+      assert.equal(h.commands.length, 1, entry.name);
+    }
   }
-  assert.equal(h.requests[0]?.body, "{}");
-  assert.equal(
-    h.requests[1]?.body,
-    '{"metadata":{"ideType":"ANTIGRAVITY","platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI"}}',
-  );
 });
 
-test("the recorded bodies yield plan, quota-pool windows, and credit windows (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
-  const result = success(await run([ok(QUOTA_FIXTURE), ok(ASSIST_FIXTURE)]));
-  assert.deepEqual(result.facets.plan, { state: "known", value: "Google AI Pro" });
-  assert.deepEqual(result.facets.limits, {
-    state: "known",
-    value: [
-      {
-        id: "gemini-pro-pool",
-        label: "Gemini Pro",
-        unit: "percent",
-        used: null,
-        limit: null,
-        percent: 10,
-        resetsAt: 1906531200000,
-        windowSeconds: null,
-        models: [],
-        source: "endpoint",
-      },
-      {
-        id: "Shared pool",
-        label: "Shared pool",
-        unit: "percent",
-        used: null,
-        limit: null,
-        percent: 50,
-        resetsAt: null,
-        windowSeconds: null,
-        models: [],
-        source: "endpoint",
-      },
-      {
-        id: "claude-gpt-pool",
-        label: "Claude and GPT",
-        unit: "percent",
-        used: null,
-        limit: null,
-        percent: 75,
-        resetsAt: 1906848000000,
-        windowSeconds: null,
-        models: [],
-        source: "endpoint",
-      },
-      {
-        id: "credits:GOOGLE_ONE_AI",
-        label: "credits",
-        unit: "credits",
-        used: null,
-        limit: 8,
-        percent: null,
-        resetsAt: null,
-        windowSeconds: null,
-        models: null,
-        source: "endpoint",
-      },
-      {
-        id: "credits",
-        label: "credits",
-        unit: "credits",
-        used: null,
-        limit: 5,
-        percent: null,
-        resetsAt: null,
-        windowSeconds: null,
-        models: null,
-        source: "endpoint",
-      },
-    ],
+test("a version command failure passes its reason through (specs/adapter-antigravity.md#version)", async () => {
+  const outcomes: CommandOutcome[] = [
+    { reason: "timeout" },
+    { reason: "deadline" },
+    { reason: "response-too-large" },
+    { reason: "internal" },
+  ];
+  for (const outcome of outcomes) {
+    const h = harness({ version: outcome });
+    assert.deepEqual(failure(await run(h)), outcome);
+    assert.equal(h.commands.length, 1);
+  }
+});
+
+test("a passing version is stored under version-ok for 3600 seconds and skips the version command (specs/adapter-antigravity.md#version)", async () => {
+  const h = harness();
+  success(await run(h));
+  assert.equal(h.commands.length, 2);
+  const stored = h.store.values.get("version-ok");
+  assert.ok(stored !== undefined);
+  assert.equal(stored.ttlSeconds, 3_600);
+  h.commands.length = 0;
+  success(await run(h));
+  assert.equal(h.commands.length, 1);
+  assert.deepEqual(h.commands[0]?.args, ["--output-format", "json", "-p", "/usage"]);
+});
+
+test("a failed version is not stored (specs/adapter-antigravity.md#version)", async () => {
+  const h = harness({ version: { code: 0, stdout: "agy 1.1.10", stderr: "" } });
+  assert.deepEqual(await run(h), { reason: "agy-failed" });
+  assert.equal(h.store.values.has("version-ok"), false);
+  h.commands.length = 0;
+  assert.deepEqual(await run(h), { reason: "agy-failed" });
+  assert.deepEqual(h.commands[0]?.args, ["--version"]);
+});
+
+test("the usage command maps its outcomes (specs/adapter-antigravity.md#usage)", async () => {
+  const cases: { name: string; usage: CommandOutcome; reason: string }[] = [
+    {
+      name: "ENOENT",
+      usage: { code: 1, stdout: "", stderr: "spawn agy ENOENT" },
+      reason: "agy-missing",
+    },
+    {
+      name: "non-JSON stdout",
+      usage: { code: 0, stdout: "not json", stderr: "" },
+      reason: "bad-response",
+    },
+    {
+      name: "empty stdout",
+      usage: { code: 0, stdout: "  \n", stderr: "" },
+      reason: "bad-response",
+    },
+    {
+      name: "non-object JSON",
+      usage: { code: 0, stdout: "[]", stderr: "" },
+      reason: "bad-response",
+    },
+    {
+      name: "authentication error fixture",
+      usage: { code: 0, stdout: USAGE_ERROR_FIXTURE, stderr: "" },
+      reason: "agy-unauthenticated",
+    },
+    {
+      name: "authentication error in any case",
+      usage: stdoutJson({ status: "ERROR", error: "AUTHENTICATION required" }),
+      reason: "agy-unauthenticated",
+    },
+    {
+      name: "other ERROR",
+      usage: stdoutJson({ status: "ERROR", error: "quota service failed" }),
+      reason: "agy-failed",
+    },
+    {
+      name: "non-SUCCESS status",
+      usage: stdoutJson({ status: "RUNNING" }),
+      reason: "agy-failed",
+    },
+    {
+      name: "missing command",
+      usage: stdoutJson({ status: "SUCCESS" }),
+      reason: "bad-response",
+    },
+    {
+      name: "missing command.data",
+      usage: stdoutJson({ status: "SUCCESS", command: { name: "usage" } }),
+      reason: "bad-response",
+    },
+    {
+      name: "non-object command.data",
+      usage: stdoutJson({ status: "SUCCESS", command: { data: [] } }),
+      reason: "bad-response",
+    },
+    {
+      name: "command failure passes through",
+      usage: { reason: "timeout" },
+      reason: "timeout",
+    },
+  ];
+  for (const entry of cases) {
+    const h = harness({ usage: entry.usage });
+    assert.deepEqual(await run(h), { reason: entry.reason }, entry.name);
+  }
+});
+
+test("the usage exit code is read only for ENOENT (specs/adapter-antigravity.md#usage)", async () => {
+  const valid = harness({ usage: { code: 7, stdout: USAGE_FIXTURE, stderr: "warning" } });
+  assert.equal(knownWindows(await run(valid)).length, 4);
+  const invalid = harness({ usage: { code: 7, stdout: "not json", stderr: "warning" } });
+  assert.deepEqual(await run(invalid), { reason: "bad-response" });
+});
+
+test("the recorded /usage output yields the four shared-pool windows (specs/adapter-antigravity.md#limits)", async () => {
+  const h = harness();
+  const result = success(await run(h));
+  assert.deepEqual(result.facets, {
+    limits: {
+      state: "known",
+      value: [
+        {
+          id: "gemini-weekly",
+          label: "7d gemini",
+          unit: "percent",
+          used: null,
+          limit: null,
+          percent: 0.5,
+          resetsAt: Date.UTC(2026, 11, 19, 7, 45, 6),
+          windowSeconds: 604_800,
+          models: ["gemini-4-neon", "orchestrator-neon"],
+          source: "endpoint",
+        },
+        {
+          id: "gemini-5h",
+          label: "5h gemini",
+          unit: "percent",
+          used: null,
+          limit: null,
+          percent: 0.3,
+          resetsAt: Date.UTC(2026, 11, 15, 21, 53, 32),
+          windowSeconds: 18_000,
+          models: ["gemini-4-neon", "orchestrator-neon"],
+          source: "endpoint",
+        },
+        {
+          id: "3p-weekly",
+          label: "7d claude/gpt",
+          unit: "percent",
+          used: null,
+          limit: null,
+          percent: 0,
+          resetsAt: null,
+          windowSeconds: 604_800,
+          models: ["claude-opus-5-5"],
+          source: "endpoint",
+        },
+        {
+          id: "3p-5h",
+          label: "5h claude/gpt",
+          unit: "percent",
+          used: null,
+          limit: null,
+          percent: 0,
+          resetsAt: null,
+          windowSeconds: 18_000,
+          models: ["claude-opus-5-5"],
+          source: "endpoint",
+        },
+      ],
+    },
   });
   assert.equal("firstFailure" in result, false);
 });
 
-test("a bucket outside [0, 1] is skipped and a repeated id keeps the first (specs/adapter-antigravity.md#quota-summary)", async () => {
-  const body = JSON.stringify({
-    groups: [
-      {
-        buckets: [
-          { bucketId: "pool", remainingFraction: 1.5 },
-          { bucketId: "pool", remainingFraction: 0.75 },
+test("invalid buckets are skipped and a repeated id keeps the first (specs/adapter-antigravity.md#limits)", async () => {
+  const usage = stdoutJson({
+    status: "SUCCESS",
+    command: {
+      name: "usage",
+      data: {
+        groups: [
+          {
+            name: "Gemini Models",
+            buckets: [
+              { id: "pool", name: "Weekly Limit Remaining", remaining_fraction: 1.5 },
+              { id: "pool", name: "Weekly Limit Remaining", remaining_fraction: -0.1 },
+              { id: "pool", name: "Weekly Limit Remaining", remaining_fraction: 0.75 },
+              { id: "pool", name: "Weekly Limit Remaining", remaining_fraction: 0.5 },
+              { name: "", remaining_fraction: 0.5 },
+              { id: "  ", name: "  ", remaining_fraction: 0.5 },
+              { remaining_fraction: 0.5 },
+              { id: "not-a-number", remaining_fraction: "0.5" },
+              { id: "high", remaining_fraction: 1.0001 },
+              { id: "low", remaining_fraction: -0.0001 },
+              { id: "zero", remaining_fraction: 0 },
+              { name: "Weekly Limit Remaining", remaining_fraction: 0.5 },
+            ],
+          },
         ],
       },
-    ],
+    },
   });
-  const result = success(await run([ok(body), ok(ASSIST_FIXTURE)]));
-  const percents = knownWindows(result)
-    .filter((window) => window.id === "pool")
-    .map((window) => window.percent);
-  assert.deepEqual(percents, [25]);
-});
-
-test("an unparsable resetTime is null and keeps the bucket (specs/adapter-antigravity.md#quota-summary)", async () => {
-  const body = JSON.stringify({
-    groups: [
-      {
-        buckets: [
-          { bucketId: "pool", remainingFraction: 0.75, resetTime: "2020-01-01" },
-          { bucketId: "pool2", remainingFraction: 0.5, resetTime: "2026-02-30T00:00:00Z" },
-        ],
-      },
+  const windows = knownWindows(await run(harness({ usage })));
+  assert.deepEqual(
+    windows.map(({ id, label, percent, windowSeconds }) => ({ id, label, percent, windowSeconds })),
+    [
+      { id: "pool", label: "7d gemini", percent: 25, windowSeconds: 604_800 },
+      { id: "zero", label: "zero", percent: 100, windowSeconds: null },
+      { id: "Weekly Limit Remaining", label: "7d gemini", percent: 50, windowSeconds: 604_800 },
     ],
+  );
+});
+
+test("durations come from window or name, and group tags, listed names, and absent groups scope models (specs/adapter-antigravity.md#limits)", async () => {
+  const usage = stdoutJson({
+    status: "SUCCESS",
+    command: {
+      name: "usage",
+      data: {
+        groups: [
+          {
+            name: "Other Model",
+            description: "Models within this group: Gemini 4 Neon, Orchestrator (Neon)",
+            buckets: [
+              { id: "by-name", name: "Seven Day Limit", remaining_fraction: 0.9 },
+              { id: "five-hour", window: "5-hour window", remaining_fraction: 0.8 },
+              { id: "standalone", window: "5h", remaining_fraction: 0.7 },
+              { id: "weekly-word", window: "7d", remaining_fraction: 0.6 },
+              { id: "unknown", window: "monthly", name: "Yearly", remaining_fraction: 0.5 },
+            ],
+          },
+          {
+            buckets: [{ id: "ungrouped", window: "5h", remaining_fraction: 0.5 }],
+          },
+          {
+            name: "  ",
+            description: "Models within this group: Claude Opus 5.5",
+            buckets: [{ id: "listed-only", window: "weekly", remaining_fraction: 1 }],
+          },
+        ],
+      },
+    },
   });
-  const result = success(await run([ok(body), ok(ASSIST_FIXTURE)]));
-  const pools = knownWindows(result).filter(
-    (window) => window.id === "pool" || window.id === "pool2",
-  );
+  const windows = knownWindows(await run(harness({ usage })));
   assert.deepEqual(
-    pools.map((window) => window.resetsAt),
-    [null, null],
-  );
-  assert.deepEqual(
-    pools.map((window) => window.percent),
-    [25, 50],
-  );
-});
-
-test("no buckets anywhere are empty-response (specs/adapter-antigravity.md#quota-summary)", async () => {
-  const result = success(await run([ok('{"groups":[]}'), ok("{}")]));
-  assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "empty-response" });
-  assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "empty-response" });
-});
-
-test("a 403 quota summary is http-403 on limits while plan stays known (specs/adapter-antigravity.md#quota-summary)", async () => {
-  const result = success(await run([status("http-403", 403), ok(ASSIST_FIXTURE)]));
-  assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "http-403" });
-  assert.deepEqual(result.facets.plan, { state: "known", value: "Google AI Pro" });
-  assert.deepEqual(result.firstFailure, { reason: "http-403" });
-});
-
-test("a failed plan request keeps the quota windows and marks plan unavailable (specs/adapter-antigravity.md#plan-and-credits)", async () => {
-  const result = success(await run([ok(QUOTA_FIXTURE), status("http-error", 500)]));
-  assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "http-error" });
-  assert.deepEqual(
-    knownWindows(result).map((window) => window.id),
-    ["gemini-pro-pool", "Shared pool", "claude-gpt-pool"],
-  );
-  assert.deepEqual(result.firstFailure, { reason: "http-error" });
-});
-
-test("the first failure in issue order wins when both requests fail (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
-  const result = success(await run([status("http-429", 429, 30), status("http-error", 500)]));
-  assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "http-429" });
-  assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "http-error" });
-  assert.deepEqual(result.firstFailure, { reason: "http-429", retryAfter: 30 });
-});
-
-test("a body that is not an object is bad-response on its facet (specs/adapter-antigravity.md#quota-summary, specs/adapter-antigravity.md#plan-and-credits)", async () => {
-  const result = success(await run([ok("[]"), ok("not json")]));
-  assert.deepEqual(result.facets.limits, { state: "unavailable", reason: "bad-response" });
-  assert.deepEqual(result.facets.plan, { state: "unavailable", reason: "bad-response" });
-  assert.deepEqual(result.firstFailure, { reason: "bad-response" });
-});
-
-test("known durations and group names yield compact labels, windowSeconds, and model scopes (specs/adapter-antigravity.md#quota-summary)", async () => {
-  const body = JSON.stringify({
-    groups: [
-      {
-        displayName: "Gemini Models",
-        buckets: [
-          {
-            bucketId: "gemini-weekly",
-            displayName: "Weekly Limit Remaining",
-            remainingFraction: 0.969,
-          },
-          {
-            bucketId: "gemini-5h",
-            displayName: "Five Hour Limit Remaining",
-            remainingFraction: 0.942,
-          },
-        ],
-      },
-      {
-        displayName: "Claude and GPT models",
-        buckets: [
-          {
-            bucketId: "cg-weekly",
-            displayName: "Weekly Limit Remaining",
-            remainingFraction: 1,
-          },
-          {
-            bucketId: "cg-5h",
-            displayName: "Five Hour Limit Remaining",
-            remainingFraction: 1,
-          },
-        ],
-      },
-      {
-        displayName: "Gemini 4 Argon",
-        buckets: [
-          {
-            bucketId: "argon-weekly",
-            displayName: "Gemini 4 Argon Weekly Limit",
-            remainingFraction: 1,
-          },
-        ],
-      },
-      {
-        displayName: "Other Model",
-        buckets: [
-          {
-            bucketId: "other-weekly",
-            displayName: "Weekly Limit Remaining",
-            remainingFraction: 0.8,
-          },
-        ],
-      },
-      {
-        buckets: [
-          {
-            bucketId: "ungrouped-5h",
-            displayName: "5h Limit",
-            remainingFraction: 0.5,
-          },
-        ],
-      },
-    ],
-  });
-  const base = harness([ok(body), ok("{}")]);
-  const deps: AdapterDependencies = {
-    ...base.deps,
-    inventory: ["claude-opus-5-5", "gemini-4-argon", "gemini-4-hydrogen", "gpt-oss-120b"].map(
-      (id) => ({
-        id,
-        baseUrl: "https://daily-cloudcode-pa.googleapis.com",
-        cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
-      }),
-    ),
-  };
-  const result = success(await antigravity.run(deps, new AbortController().signal));
-  assert.deepEqual(
-    knownWindows(result).map(({ id, label, windowSeconds, models }) => ({
+    windows.map(({ id, label, windowSeconds, models }) => ({
       id,
       label,
       windowSeconds,
@@ -416,47 +469,80 @@ test("known durations and group names yield compact labels, windowSeconds, and m
     })),
     [
       {
-        id: "gemini-weekly",
-        label: "7d gemini",
-        windowSeconds: 604800,
-        models: ["gemini-4-argon", "gemini-4-hydrogen"],
-      },
-      {
-        id: "gemini-5h",
-        label: "5h gemini",
-        windowSeconds: 18000,
-        models: ["gemini-4-argon", "gemini-4-hydrogen"],
-      },
-      {
-        id: "cg-weekly",
-        label: "7d claude/gpt",
-        windowSeconds: 604800,
-        models: ["claude-opus-5-5", "gpt-oss-120b"],
-      },
-      {
-        id: "cg-5h",
-        label: "5h claude/gpt",
-        windowSeconds: 18000,
-        models: ["claude-opus-5-5", "gpt-oss-120b"],
-      },
-      {
-        id: "argon-weekly",
-        label: "7d gemini 4 argon",
-        windowSeconds: 604800,
-        models: ["gemini-4-argon"],
-      },
-      {
-        id: "other-weekly",
+        id: "by-name",
         label: "7d other",
-        windowSeconds: 604800,
-        models: [],
+        windowSeconds: 604_800,
+        models: ["gemini-4-neon", "orchestrator-neon", "other-model"],
       },
       {
-        id: "ungrouped-5h",
+        id: "five-hour",
+        label: "5h other",
+        windowSeconds: 18_000,
+        models: ["gemini-4-neon", "orchestrator-neon", "other-model"],
+      },
+      {
+        id: "standalone",
+        label: "5h other",
+        windowSeconds: 18_000,
+        models: ["gemini-4-neon", "orchestrator-neon", "other-model"],
+      },
+      {
+        id: "weekly-word",
+        label: "7d other",
+        windowSeconds: 604_800,
+        models: ["gemini-4-neon", "orchestrator-neon", "other-model"],
+      },
+      {
+        id: "unknown",
+        label: "Yearly",
+        windowSeconds: null,
+        models: ["gemini-4-neon", "orchestrator-neon", "other-model"],
+      },
+      {
+        id: "ungrouped",
         label: "5h",
-        windowSeconds: 18000,
+        windowSeconds: 18_000,
         models: null,
+      },
+      {
+        id: "listed-only",
+        label: "7d",
+        windowSeconds: 604_800,
+        models: ["claude-opus-5-5"],
       },
     ],
   );
+});
+
+test("no valid window yields limits unavailable empty-response (specs/adapter-antigravity.md#limits)", async () => {
+  const datas: unknown[] = [
+    {},
+    { groups: [] },
+    { groups: [{ buckets: [] }] },
+    { groups: [{ buckets: [{ id: "x", remaining_fraction: 2 }] }] },
+  ];
+  for (const data of datas) {
+    const result = success(
+      await run(harness({ usage: stdoutJson({ status: "SUCCESS", command: { data } }) })),
+    );
+    assert.deepEqual(result.facets, {
+      limits: { state: "unavailable", reason: "empty-response" },
+    });
+  }
+});
+
+test("run never rejects: a throwing command runner is internal (specs/adapter-contract.md#boundary)", async () => {
+  const first = harness({
+    runner: async () => {
+      throw new Error("boom");
+    },
+  });
+  assert.deepEqual(await run(first), { reason: "internal" });
+  const second = harness({
+    runner: async (request) => {
+      if (request.args.includes("--version")) return VERSION_OK;
+      throw new Error("boom");
+    },
+  });
+  assert.deepEqual(await run(second), { reason: "internal" });
 });
